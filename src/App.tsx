@@ -89,6 +89,7 @@ import MuoiHaiHaoTab from "./components/Tabs/MuoiHaiHaoTab";
 
 import ProfileListModal from "./components/ProfileListModal";
 import BaziAiSection from "./components/BaziAiSection";
+import BaziDaiVanDetailTable from "./components/BaziDaiVanDetailTable";
 import { loadBaziProfiles, saveBaziProfiles } from "./services/profileStorageService";
 import {
   performCompleteLucHaoAnalysis,
@@ -8222,6 +8223,32 @@ Yêu cầu: Viết CHỈ 2 CÂU. Câu 1: Ý nghĩa quẻ. Câu 2: Lời khuyên/
                   pillars={pillars}
                   dayMasterElement={GAN_INFO[dayGan]?.element || ""}
                   gender={gender}
+                />
+
+                {/* Bảng Chi Tiết Đại Vận - Lưu Niên - Tiểu Vận (Hình · Xung · Khắc · Phá) */}
+                <BaziDaiVanDetailTable
+                  personName={date.name || tuTruForm.name}
+                  pillars={pillars.map((p) => ({ gan: p.gan, zhi: p.zhi }))}
+                  dayGan={dayGan}
+                  birthYear={birthYear}
+                  startYear={startYear}
+                  daYunList={daYunList.slice(0, 10).map((dy: any, i: number) => {
+                    const [g, z] = translateGanZhi(dy.getGanZhi()).split(" ");
+                    const sy = startYear + i * 10;
+                    return {
+                      gan: g || "",
+                      zhi: z || "",
+                      startYear: sy,
+                      startAge: sy - birthYear + 1,
+                    };
+                  })}
+                  xiaoYunMap={shiftedXiaoYunMap}
+                  selectedYear={selectedLiuNian}
+                  onSelectYear={(y) => {
+                    setSelectedLiuNian(y);
+                    setSelectedMonthIdx(0);
+                    setSelectedDayIdx(0);
+                  }}
                 />
               </div>
             );
