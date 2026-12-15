@@ -7,6 +7,10 @@ import React, {
   useRef,
 } from "react";
 import { Solar, Lunar, LunarUtil } from "lunar-javascript";
+import {
+  calculateBaziDaiVanStart,
+  getBaziYearMonthUtc7,
+} from "./lib/baziDaiVanCalc";
 interface GenerateContentResponse {
   text?: string;
   [key: string]: any;
@@ -976,8 +980,15 @@ const JIE_QI_MAP: Record<string, string> = {
   小雪: "Tiểu Tuyết",
   大雪: "Đại Tuyết",
   冬至: "Đông Chí",
+  DONG_ZHI: "Đông Chí",
   小寒: "Tiểu Hàn",
+  XIAO_HAN: "Tiểu Hàn",
   大寒: "Đại Hàn",
+  DA_HAN: "Đại Hàn",
+  DA_XUE: "Đại Tuyết",
+  LI_CHUN: "Lập Xuân",
+  YU_SHUI: "Vũ Thủy",
+  JING_ZHE: "Kinh Trập",
 };
 
 const DAY_PHI_CUNG_CONFIG: Record<string, { start: number; dir: 1 | -1 }> = {
@@ -3979,10 +3990,11 @@ function AppContent() {
   const pillars = useMemo(() => {
     if (!lunarInfo?.lunar) return [];
     const eightChar = lunarInfo.lunar.getEightChar(2);
-    const yGan = translateGanZhi(eightChar.getYearGan());
-    const yZhi = translateGanZhi(eightChar.getYearZhi());
-    const mGan = translateGanZhi(eightChar.getMonthGan());
-    const mZhi = translateGanZhi(eightChar.getMonthZhi());
+    const ymUtc7 = getBaziYearMonthUtc7(lunarInfo.lunar.getSolar());
+    const yGan = ymUtc7.yearGan;
+    const yZhi = ymUtc7.yearZhi;
+    const mGan = ymUtc7.monthGan;
+    const mZhi = ymUtc7.monthZhi;
     const dGan = translateGanZhi(eightChar.getDayGan());
     const dZhi = translateGanZhi(eightChar.getDayZhi());
     const tGan = translateGanZhi(eightChar.getTimeGan());
@@ -4019,7 +4031,7 @@ function AppContent() {
 
   const liuNianYears = useMemo(() => {
     if (!lunarInfo?.lunar || !dayGan) return [];
-    const birthYear = lunarInfo.lunar.getYear();
+    const birthYear = lunarInfo.lunar.getSolar().getYear();
     return Array.from({ length: 100 }, (_, index) => {
       const currentYear = birthYear + index;
       const solarYear = Solar.fromYmdHms(currentYear, 7, 1, 0, 0, 0);
@@ -4038,10 +4050,12 @@ function AppContent() {
 
   const xiaoYunMap = useMemo(() => {
     if (!lunarInfo?.lunar || !dayGan || pillars.length < 4) return {};
-    const birthYear = lunarInfo.lunar.getYear();
+    const birthYear = lunarInfo.lunar.getSolar().getYear();
+    const ymUtc7 = getBaziYearMonthUtc7(lunarInfo.lunar.getSolar());
+    const isYangYear = ymUtc7.yearGanIdx % 2 === 0;
     const isForward =
-      (gender === "male" && GAN_INFO[pillars[0]?.gan]?.polarity === "Yang") ||
-      (gender === "female" && GAN_INFO[pillars[0]?.gan]?.polarity === "Yin");
+      (gender === "male" && isYangYear) ||
+      (gender === "female" && !isYangYear);
     const direction = isForward ? 1 : -1;
     const hourGan = pillars[3]?.gan || "";
     const hourZhi = pillars[3]?.zhi || "";
@@ -4697,7 +4711,9 @@ QUY TẮC:
         return inters;
       };
 
-      const baziBirthYear = lunar ? lunar.getYear() : (parseInt(String(tuTruForm.year), 10) || 2026);
+      const baziBirthYear = lunar
+        ? lunar.getSolar().getYear()
+        : parseInt(String(tuTruForm.year), 10) || 2026;
       const nowYear = new Date().getFullYear();
       const targetViewingYear = selectedLiuNian || nowYear;
 
@@ -4710,68 +4726,16 @@ QUY TẮC:
       const daYunHitPillarsMap: Record<number, Set<number>> = {};
 
       try {
-        const isForward =
-          (gender === "male" &&
-            GAN_INFO[pillars[0].gan]?.polarity === "Yang") ||
-          (gender === "female" &&
-            GAN_INFO[pillars[0].gan]?.polarity === "Yin");
+        const dvInfo = calculateBaziDaiVanStart(lunar, gender, 10);
+        const dys = dvInfo.daYunList;
 
-        const solarBirth = lunar.getSolar();
-        const jieQi = isForward ? lunar.getNextJie() : lunar.getPrevJie();
-        const jqSolar = jieQi.getSolar();
-
-        const jqDate = new Date(
-          jqSolar.getYear(),
-          jqSolar.getMonth() - 1,
-          jqSolar.getDay(),
-          jqSolar.getHour(),
-          jqSolar.getMinute(),
-          jqSolar.getSecond(),
-        );
-        const birthDate = new Date(
-          solarBirth.getYear(),
-          solarBirth.getMonth() - 1,
-          solarBirth.getDay(),
-          solarBirth.getHour(),
-          solarBirth.getMinute(),
-          solarBirth.getSecond(),
-        );
-        const diffMs = Math.abs(jqDate.getTime() - birthDate.getTime());
-        const totalMinutes = Math.floor(diffMs / (1000 * 60));
-        const totalLifeDays = Math.floor(totalMinutes / 12);
-
-        const rawYearOffset = Math.floor(totalLifeDays / 360);
-        const leftoverLifeDays = totalLifeDays % 360;
-        const rawMonthOffset = Math.floor(leftoverLifeDays / 30);
-        const sDayOffset = leftoverLifeDays % 30;
-
-        const sYearOffset = rawYearOffset + Math.floor(rawMonthOffset / 12);
-        const sMonthOffset = rawMonthOffset % 12;
-
-        const eightChar = lunar.getEightChar(2);
-        const yun = eightChar.getYun(gender === "male" ? 1 : 0);
-        const rawDaYunList = yun.getDaYun();
-
-        const dys = rawDaYunList.filter(
-          (dy: any) => dy.getGanZhi().length > 0,
-        ).slice(0, 10);
-
-        const startSolarDate = new Date(birthDate.getTime());
-        startSolarDate.setFullYear(
-          startSolarDate.getFullYear() + sYearOffset,
-        );
-        startSolarDate.setMonth(startSolarDate.getMonth() + sMonthOffset);
-        startSolarDate.setDate(startSolarDate.getDate() + sDayOffset);
-        const startYear = startSolarDate.getFullYear();
-
-        const formattedDaYuns = dys.map((dy: any, i: number) => {
-          const startYearLabel = startYear + i * 10;
-          const startAgeLabel = startYearLabel - baziBirthYear + 1;
-          const endYearLabel = startYearLabel + 9;
-          const endAgeLabel = startAgeLabel + 9;
-          const gz = translateGanZhi(dy.getGanZhi());
-          const [g, nzRaw] = gz.split(" ");
-          const z = normalizeZhiLocal(nzRaw || "");
+        const formattedDaYuns = dys.map((dy, i) => {
+          const startYearLabel = dy.startYear;
+          const startAgeLabel = dy.startAge;
+          const endYearLabel = dy.endYear;
+          const endAgeLabel = dy.endAge;
+          const g = dy.gan;
+          const z = normalizeZhiLocal(dy.zhi);
           const isCurrentLuck = nowYear >= startYearLabel && nowYear < startYearLabel + 10;
           const isViewingLuck = targetViewingYear >= startYearLabel && targetViewingYear < startYearLabel + 10;
           const currentLabel = isCurrentLuck ? " [ĐẠI VẬN HIỆN TẠI]" : "";
@@ -4818,13 +4782,12 @@ QUY TẮC:
         daYunListPart1 = formattedDaYuns.slice(0, 5).map((item: { label: string }) => `- ${item.label}`).join("\n");
         daYunListPart2 = formattedDaYuns.slice(5, 10).map((item: { label: string }) => `- ${item.label}`).join("\n");
 
-        dys.forEach((dy: any, i: number) => {
-          const startYearLabel = startYear + i * 10;
-          const endYearLabel = startYearLabel + 9;
-          const startAgeLabel = startYearLabel - baziBirthYear + 1;
-          const gz = translateGanZhi(dy.getGanZhi());
-          const [g, nzRaw] = gz.split(" ");
-          const z = normalizeZhiLocal(nzRaw || "");
+        dys.forEach((dy, i) => {
+          const startYearLabel = dy.startYear;
+          const endYearLabel = dy.endYear;
+          const startAgeLabel = dy.startAge;
+          const g = dy.gan;
+          const z = normalizeZhiLocal(dy.zhi);
           const isCurrentOrNext = (nowYear >= startYearLabel - 10 && nowYear <= endYearLabel + 10);
           const inters = checkPillarInteractionsLocal(
             g,
@@ -7087,73 +7050,22 @@ Yêu cầu: Viết CHỈ 2 CÂU. Câu 1: Ý nghĩa quẻ. Câu 2: Lời khuyên/
             const dayZhi = pillars[2].zhi;
             const hourZhi = pillars[3].zhi;
 
-            // Luck Cycles (Đại Vận) - Precise calculation
-            const eightChar = lunar.getEightChar(2);
-            const isForward =
-              (gender === "male" &&
-                GAN_INFO[pillars[0].gan]?.polarity === "Yang") ||
-              (gender === "female" &&
-                GAN_INFO[pillars[0].gan]?.polarity === "Yin");
-
-            const solarBirth = lunar.getSolar();
-            const jieQi = isForward ? lunar.getNextJie() : lunar.getPrevJie();
-            const jqSolar = jieQi.getSolar();
-
-            // Total difference in minutes using Solar getters to avoid getCalendar error
-            const jqDate = new Date(
-              jqSolar.getYear(),
-              jqSolar.getMonth() - 1,
-              jqSolar.getDay(),
-              jqSolar.getHour(),
-              jqSolar.getMinute(),
-              jqSolar.getSecond(),
-            );
-            const birthDate = new Date(
-              solarBirth.getYear(),
-              solarBirth.getMonth() - 1,
-              solarBirth.getDay(),
-              solarBirth.getHour(),
-              solarBirth.getMinute(),
-              solarBirth.getSecond(),
-            );
-            const diffMs = Math.abs(jqDate.getTime() - birthDate.getTime());
-            const totalMinutes = Math.floor(diffMs / (1000 * 60));
-
-            const diffDaysVal = Math.floor(totalMinutes / (24 * 60));
-            const remainMinAfterDays = totalMinutes % (24 * 60);
-            const diffHoursVal = Math.floor(remainMinAfterDays / 60);
-            const diffMinsVal = remainMinAfterDays % 60;
-
-            // User's formula: 3 days = 1 year, 1 day = 4 months, 1 hour = 5 days, 12 minutes = 1 day
-            // Consistent rule: 12 minutes distance = 1 life day
-            const totalLifeDays = Math.floor(totalMinutes / 12);
-
-            const rawYearOffset = Math.floor(totalLifeDays / 360);
-            const leftoverLifeDays = totalLifeDays % 360;
-            const rawMonthOffset = Math.floor(leftoverLifeDays / 30);
-            const sDayOffset = leftoverLifeDays % 30;
-
-            // Normalize years/months
-            const sYearOffset = rawYearOffset + Math.floor(rawMonthOffset / 12);
-            const sMonthOffset = rawMonthOffset % 12;
-
-            // Calculate precisely when the first Major Cycle starts
-            const startSolarDate = new Date(birthDate.getTime());
-            startSolarDate.setFullYear(
-              startSolarDate.getFullYear() + sYearOffset,
-            );
-            startSolarDate.setMonth(startSolarDate.getMonth() + sMonthOffset);
-            startSolarDate.setDate(startSolarDate.getDate() + sDayOffset);
-            const startYear = startSolarDate.getFullYear();
-            const startMonth = startSolarDate.getMonth() + 1;
-            const startAgeLabelLunar = startYear - lunar.getYear() + 1;
-
-            const yun = eightChar.getYun(gender === "male" ? 1 : 0);
-            const rawDaYunList = yun.getDaYun();
-            // Filter out the pre-yun (usually empty Ganzhi or starts before first real cycle)
-            const daYunList = rawDaYunList.filter(
-              (dy: any) => dy.getGanZhi().length > 0,
-            );
+            // Luck Cycles (Đại Vận) - Chuẩn cổ pháp Tứ Trụ & giờ Tiết Khí Việt Nam (UTC+7)
+            const daiVanInfo = calculateBaziDaiVanStart(lunar, gender, 10);
+            const isForward = daiVanInfo.isForward;
+            const diffDaysVal = daiVanInfo.diffDays;
+            const diffHoursVal = daiVanInfo.diffHours;
+            const diffMinsVal = daiVanInfo.diffMinutes;
+            const sYearOffset = daiVanInfo.offsetYears;
+            const sMonthOffset = daiVanInfo.offsetMonths;
+            const sDayOffset = daiVanInfo.offsetDays;
+            const startYear = daiVanInfo.startYear;
+            const startMonth = daiVanInfo.startMonth;
+            const startDay = daiVanInfo.startDay;
+            const startAgeLabelLunar = daiVanInfo.startAge;
+            const jieQiNameVi = daiVanInfo.jieQiNameVi;
+            const jieQiDateVn = daiVanInfo.jieQiDateVn;
+            const daYunList = daiVanInfo.daYunList;
 
             // Prepare shifted Minor Cycles (Mapping from birth year onwards for 100+ years)
             const shiftedXiaoYunMap: Record<
@@ -7161,7 +7073,7 @@ Yêu cầu: Viết CHỈ 2 CÂU. Câu 1: Ý nghĩa quẻ. Câu 2: Lời khuyên/
               { g: string; z: string; ttGan: string; ttZhi: string; cungTieuHan: string; age: number }
             > = {};
 
-            const birthYear = solarBirth.getYear();
+            const birthYear = daiVanInfo.birthYear;
             const hGan = pillars[3]?.gan || "";
             const hourGanIdx = GANS.indexOf(hGan);
             const hourZhiIdx = ZHIS.indexOf(hourZhi);
@@ -7504,22 +7416,25 @@ Yêu cầu: Viết CHỈ 2 CÂU. Câu 1: Ý nghĩa quẻ. Câu 2: Lời khuyên/
                       <span>
                         Khởi đại vận:{" "}
                         <span className="text-amber-400 font-black">
-                          {sYearOffset} tuổi {sMonthOffset} tháng {sDayOffset}{" "}
-                          ngày (tức {startAgeLabelLunar} tuổi mụ)
+                          Sau sinh {sYearOffset} năm {sMonthOffset} tháng {sDayOffset}{" "}
+                          ngày (vào ĐV1 lúc {startAgeLabelLunar} tuổi mụ)
                         </span>
                       </span>
                       <span className="text-slate-400 border-l border-slate-600 pl-3">
-                        Bắt đầu:{" "}
+                        Giao vận:{" "}
                         <span className="text-emerald-400 font-black">
-                          Tháng {startMonth}/{startYear} (Dương lịch)
+                          Ngày {startDay}/{startMonth}/{startYear} (Dương lịch)
                         </span>
                       </span>
                       <span className="text-slate-400 border-l border-slate-600 pl-3 text-[8px] sm:text-[9px] font-medium lowercase">
                         ({isForward ? "Thuận hành tới tiết" : "Nghịch hành về tiết"}{" "}
                         <span className="text-amber-300 font-bold uppercase">
-                          {jieQi.getName()}
+                          {jieQiNameVi}
                         </span>{" "}
-                        cách {diffDaysVal} ngày {diffHoursVal}h {diffMinsVal}p)
+                        {jieQiDateVn.day}/{jieQiDateVn.month}/{jieQiDateVn.year}{" "}
+                        {String(jieQiDateVn.hour).padStart(2, "0")}:
+                        {String(jieQiDateVn.minute).padStart(2, "0")} VN · cách{" "}
+                        {diffDaysVal} ngày {diffHoursVal}h {diffMinsVal}p)
                       </span>
                     </div>
                     <div className="flex items-center gap-2 self-end lg:self-auto">
@@ -7548,16 +7463,87 @@ Yêu cầu: Viết CHỈ 2 CÂU. Câu 1: Ý nghĩa quẻ. Câu 2: Lời khuyên/
                     style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
                   >
                     <div className="flex items-stretch w-full">
-                      {daYunList.slice(0, 10).map((dy: any, i: number) => {
-                        const gz = translateGanZhi(dy.getGanZhi());
-                        const [g, z] = gz.split(" ");
+                      {startYear > birthYear && (() => {
+                        const preG = daiVanInfo.monthGan;
+                        const preZ = daiVanInfo.monthZhi;
+                        const preTtGan = getThapThan(dayGan, preG);
+                        const preTtZhi = getThapThan(
+                          dayGan,
+                          TANG_DON[preZ]?.[0] || "",
+                        );
+                        const preEndAge = startAgeLabelLunar - 1;
+                        const preEndYear = startYear - 1;
+                        const isCurrentPreLuck =
+                          nowYear >= birthYear && nowYear < startYear;
+                        const preElementGan = GAN_INFO[preG]?.element || "Wood";
+                        const preElementZhi = ZHI_INFO[preZ]?.element || "Wood";
+                        const preBgClass = getInteractionBgClass(preG, preZ, pillars);
+                        const preTxtClass = getInteractionTextClass(preG, preZ, pillars);
+
+                        return (
+                          <div
+                            key="pre-dayun"
+                            title={`Tiền Đại Vận (Lấy Trụ Tháng ${preG} ${preZ}): ${preEndAge === 1 ? "1" : `1-${preEndAge}`} tuổi mụ (${birthYear === preEndYear ? birthYear : `${birthYear}-${preEndYear}`})`}
+                            className={`flex flex-col items-center justify-between border-r border-slate-300 min-w-[52px] sm:min-w-[60px] md:min-w-[68px] lg:min-w-[76px] flex-1 shrink-0 py-1.5 sm:py-3 transition-all ${
+                              preBgClass ||
+                              (isCurrentPreLuck ? "bg-blue-50" : "bg-amber-50/40")
+                            } ${isCurrentPreLuck ? "ring-2 ring-inset ring-blue-400/30" : ""}`}
+                          >
+                            <div className="flex flex-col items-center w-full">
+                              <span
+                                className={`${preTxtClass} text-[7px] sm:text-[9px] font-black tracking-widest uppercase mb-0.5`}
+                              >
+                                {t(preTtGan)}
+                              </span>
+                              <div
+                                className="text-[9px] sm:text-[11px] md:text-[13px] lg:text-[15px] font-black tracking-tighter sm:tracking-normal leading-tight whitespace-nowrap text-center text-clip overflow-hidden w-full px-0.5"
+                                style={{ color: ELEMENT_COLORS[preElementGan] }}
+                              >
+                                {t(preG)}
+                              </div>
+                              <div
+                                className="text-[9px] sm:text-[11px] md:text-[13px] lg:text-[15px] font-black tracking-tighter sm:tracking-normal leading-tight whitespace-nowrap text-center text-clip overflow-hidden w-full px-0.5"
+                                style={{ color: ELEMENT_COLORS[preElementZhi] }}
+                              >
+                                {t(preZ)}
+                              </div>
+                              <span
+                                className={`${preTxtClass} text-[7px] sm:text-[9px] font-black tracking-widest uppercase mt-0.5`}
+                              >
+                                {t(preTtZhi)}
+                              </span>
+                            </div>
+
+                            <div className="mt-2 text-center leading-none">
+                              <div className="text-[10px] sm:text-xs font-black text-slate-800 whitespace-nowrap">
+                                {preEndAge === 1 ? "1t" : `1-${preEndAge}t`}
+                              </div>
+                              <div className="text-[8px] sm:text-[9px] font-mono font-bold text-slate-400 mt-0.5 whitespace-nowrap">
+                                {birthYear === preEndYear
+                                  ? `${birthYear}`
+                                  : `${birthYear}-${String(preEndYear).slice(-2)}`}
+                              </div>
+                            </div>
+
+                            {isCurrentPreLuck && (
+                              <div className="mt-1 bg-blue-600 text-[6px] px-1.5 py-0.5 rounded-full text-white font-bold uppercase tracking-tighter">
+                                Hiện tại
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })()}
+                      {daYunList.slice(0, 10).map((dy, i) => {
+                        const g = dy.gan;
+                        const z = dy.zhi;
                         const ttGan = getThapThan(dayGan, g);
                         const ttZhi = getThapThan(
                           dayGan,
                           TANG_DON[z]?.[0] || "",
                         );
-                        const startYearLabel = startYear + i * 10;
-                        const startAgeLabel = startYearLabel - lunar.getYear() + 1;
+                        const startYearLabel = dy.startYear;
+                        const startAgeLabel = dy.startAge;
+                        const endAgeLabel = dy.endAge;
                         const isCurrentLuck =
                           nowYear >= startYearLabel &&
                           nowYear < startYearLabel + 10;
@@ -7569,7 +7555,7 @@ Yêu cầu: Viết CHỈ 2 CÂU. Câu 1: Ý nghĩa quẻ. Câu 2: Lời khuyên/
                         return (
                           <div
                             key={i}
-                            className={`flex flex-col items-center justify-between border-r border-slate-200 min-w-[42px] sm:min-w-[51px] md:min-w-[61px] lg:min-w-[70px] flex-1 shrink-0 py-1.5 sm:py-3 transition-all ${
+                            className={`flex flex-col items-center justify-between border-r border-slate-200 min-w-[52px] sm:min-w-[60px] md:min-w-[68px] lg:min-w-[76px] flex-1 shrink-0 py-1.5 sm:py-3 transition-all ${
                               bgClass ||
                               (isCurrentLuck ? "bg-blue-50" : "bg-white")
                             } ${isCurrentLuck ? "ring-2 ring-inset ring-blue-400/30" : ""}`}
@@ -7600,8 +7586,8 @@ Yêu cầu: Viết CHỈ 2 CÂU. Câu 1: Ý nghĩa quẻ. Câu 2: Lời khuyên/
                             </div>
 
                             <div className="mt-2 text-center leading-none">
-                              <div className="text-[10px] sm:text-xs font-black text-slate-800">
-                                {startAgeLabel}t
+                              <div className="text-[10px] sm:text-xs font-black text-slate-800 whitespace-nowrap">
+                                {startAgeLabel}-{endAgeLabel}t
                               </div>
                               <div className="text-[8px] sm:text-[9px] font-mono font-bold text-slate-400 mt-0.5 whitespace-nowrap">
                                 T{startMonth}-{startYearLabel}
@@ -8232,16 +8218,12 @@ Yêu cầu: Viết CHỈ 2 CÂU. Câu 1: Ý nghĩa quẻ. Câu 2: Lời khuyên/
                   dayGan={dayGan}
                   birthYear={birthYear}
                   startYear={startYear}
-                  daYunList={daYunList.slice(0, 10).map((dy: any, i: number) => {
-                    const [g, z] = translateGanZhi(dy.getGanZhi()).split(" ");
-                    const sy = startYear + i * 10;
-                    return {
-                      gan: g || "",
-                      zhi: z || "",
-                      startYear: sy,
-                      startAge: sy - birthYear + 1,
-                    };
-                  })}
+                  daYunList={daYunList.slice(0, 10).map((dy) => ({
+                    gan: dy.gan,
+                    zhi: dy.zhi,
+                    startYear: dy.startYear,
+                    startAge: dy.startAge,
+                  }))}
                   xiaoYunMap={shiftedXiaoYunMap}
                   selectedYear={selectedLiuNian}
                   onSelectYear={(y) => {

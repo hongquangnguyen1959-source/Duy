@@ -10,6 +10,7 @@ export interface ExportBaziDaiVanPdfOptions {
   birthYear: number;
   detailData: BaziDaiVanDetailResult;
   blocks: DaiVanBlock[];
+  showFourLayers?: boolean;
 }
 
 export interface ExportBaziDaiVanPdfResult {
@@ -42,10 +43,19 @@ interface DvItem {
   marginTop: number;
 }
 
+interface SubLayerLine {
+  prefix: string;
+  body: string;
+  wrapped: string[];
+  colorNormal: string;
+  colorStrong: string;
+}
+
 interface MeasuredRow {
   row: DaiVanYearRow;
   height: number;
   interactionLines: string[];
+  subLayers: SubLayerLine[];
   lnBadges: NoteBadge[];
   tvBadges: NoteBadge[];
 }
@@ -65,7 +75,7 @@ const PAGE_H = 1686;
 const CANVAS_SCALE = 2; // Backing store 2328 x 3372 (~280 DPI)
 
 // 7 columns summing exactly to 1164px
-const COL_WIDTHS = [168, 62, 146, 134, 402, 116, 136] as const;
+const COL_WIDTHS = [168, 60, 140, 128, 424, 112, 132] as const;
 const COL_HEADERS = [
   'Đại Vận',
   'DL',
@@ -96,9 +106,6 @@ function makeFont(size: number, bold = false, italic = false): string {
   return parts.join(' ');
 }
 
-/**
- * Word-wraps text cleanly within maxWidth, breaking on spaces, then commas, then characters if needed.
- */
 function wrapText(
   ctx: CanvasRenderingContext2D,
   text: string,
@@ -108,7 +115,6 @@ function wrapText(
   if (!clean) return [];
   if (ctx.measureText(clean).width <= maxWidth) return [clean];
 
-  // Tokenize keeping trailing spaces or comma boundaries intact
   const rawTokens = clean.split(/(\s+|,)/).filter((t) => t.length > 0);
   const tokens: string[] = [];
   for (let i = 0; i < rawTokens.length; i++) {
@@ -169,8 +175,8 @@ function buildLnBadges(
 ): NoteBadge[] {
   const badges: NoteBadge[] = [];
   const maxTextW = colWidth - 10;
-  const fontSize = 13.5;
-  const lineH = 17;
+  const fontSize = 13;
+  const lineH = 16.5;
 
   const pushBadge = (
     text: string,
@@ -188,21 +194,25 @@ function buildLnBadges(
       bold,
       italic,
       lines,
-      minHeight: lines.length * lineH + 8,
+      minHeight: lines.length * lineH + 7,
     });
   };
 
   if (row.lnTueVan) {
     pushBadge('tuế vận', '#dc2626', '#ffffff');
   }
+  if (row.lnPhucNgamTargets.length > 0) {
+    pushBadge(`phục ngâm ${row.lnPhucNgamTargets.join(',')}`, '#6d28d9', '#ffffff');
+  }
   if (row.lnTkdxTargets.length > 0) {
+    const tkdxHasNonTv = row.lnTkdxTargets.some((t) => t !== 'tv');
     const bg =
       row.lnSeverity === 'critical'
         ? '#dc2626'
-        : row.lnSeverity === 'strong'
+        : tkdxHasNonTv
           ? '#2563eb'
           : '#bae6fd';
-    const color = row.lnSeverity === 'mild' ? '#0f172a' : '#ffffff';
+    const color = row.lnSeverity === 'critical' || tkdxHasNonTv ? '#ffffff' : '#0f172a';
     pushBadge(`tkđx ${row.lnTkdxTargets.join(',')}`, bg, color);
   }
   if (row.lnThdhTargets.length > 0) {
@@ -222,8 +232,8 @@ function buildTvBadges(
 ): NoteBadge[] {
   const badges: NoteBadge[] = [];
   const maxTextW = colWidth - 10;
-  const fontSize = 13.5;
-  const lineH = 17;
+  const fontSize = 13;
+  const lineH = 16.5;
 
   const pushBadge = (
     text: string,
@@ -241,10 +251,13 @@ function buildTvBadges(
       bold,
       italic,
       lines,
-      minHeight: lines.length * lineH + 8,
+      minHeight: lines.length * lineH + 7,
     });
   };
 
+  if (row.tvPhucNgamTargets.length > 0) {
+    pushBadge(`phục ngâm ${row.tvPhucNgamTargets.join(',')}`, '#6d28d9', '#ffffff');
+  }
   if (row.tvTkdxTargets.length > 0) {
     pushBadge(`tkđx ${row.tvTkdxTargets.join(',')}`, '#2563eb', '#ffffff');
   }
@@ -264,12 +277,13 @@ function buildTvBadges(
 function measureDvItems(
   ctx: CanvasRenderingContext2D,
   block: DaiVanBlock,
-  colWidth: number
+  colWidth: number,
+  showFourLayers: boolean
 ): { items: DvItem[]; totalHeight: number } {
   const items: DvItem[] = [];
   const padX = 8;
   const maxW = colWidth - padX * 2;
-  let total = 10; // top padding
+  let total = 10;
 
   const addItem = (
     text: string,
@@ -285,8 +299,8 @@ function measureDvItems(
   ) => {
     ctx.font = makeFont(opts.fontSize, !!opts.bold, !!opts.italic);
     const lines = wrapText(ctx, text, opts.bg ? maxW - 8 : maxW);
-    const lineH = Math.ceil(opts.fontSize * 1.28);
-    const padY = opts.padY ?? (opts.bg ? 4 : 1);
+    const lineH = Math.ceil(opts.fontSize * 1.26);
+    const padY = opts.padY ?? (opts.bg ? 3 : 1);
     const height = lines.length * lineH + padY * 2;
     const marginTop = opts.marginTop ?? 2;
     items.push({
@@ -304,77 +318,183 @@ function measureDvItems(
   };
 
   addItem(block.canChi.toUpperCase(), {
-    fontSize: 16,
+    fontSize: 15.5,
     color: '#b91c1c',
     bold: true,
     marginTop: 0,
   });
   addItem(block.thapThan, {
-    fontSize: 14.5,
+    fontSize: 13.5,
     color: '#0f172a',
     bold: true,
     marginTop: 2,
   });
   addItem(`${block.startAge}-${block.endAge}t (${block.startYear}-${block.endYear})`, {
-    fontSize: 12,
+    fontSize: 11.5,
     color: '#475569',
     bold: false,
     marginTop: 2,
   });
 
+  if (showFourLayers) {
+    if (block.internalState.shortLabel) {
+      addItem(block.internalState.shortLabel, {
+        fontSize: 11.5,
+        color:
+          block.internalState.code === 'dong_the'
+            ? '#166534'
+            : block.internalState.code === 'cai_dau' || block.internalState.code === 'tiet_cuoc'
+              ? '#9a3412'
+              : '#1e40af',
+        bg: '#f1f5f9',
+        bold: true,
+        marginTop: 4,
+        padY: 2,
+      });
+    }
+    if (block.naYin.name) {
+      addItem(
+        `${block.naYin.name}${block.naYin.relationToNatal ? ` (${block.naYin.relationToNatal})` : ''}`,
+        {
+          fontSize: 11,
+          color: '#475569',
+          italic: true,
+          marginTop: 2,
+        }
+      );
+    }
+    if (block.isKongWang) {
+      addItem('KHÔNG VONG', {
+        fontSize: 11.5,
+        color: '#92400e',
+        bg: '#fef3c7',
+        bold: true,
+        marginTop: 3,
+        padY: 2,
+      });
+    }
+  }
+
+  block.phucNgamPillars.forEach((label, idx) => {
+    addItem(label, {
+      fontSize: 11.5,
+      color: '#ffffff',
+      bg: '#6d28d9',
+      bold: true,
+      marginTop: idx === 0 ? 5 : 2,
+      padY: 2,
+    });
+  });
+
   block.tkdxPillars.forEach((label, idx) => {
     addItem(label, {
-      fontSize: 13,
+      fontSize: 12,
       color: '#ffffff',
       bg: '#2563eb',
       bold: true,
-      marginTop: idx === 0 ? 6 : 3,
-      padY: 3,
+      marginTop: idx === 0 && block.phucNgamPillars.length === 0 ? 5 : 2,
+      padY: 2,
     });
   });
 
   block.thdhPillars.forEach((label, idx) => {
     addItem(label, {
-      fontSize: 13,
+      fontSize: 12,
       color: '#0f172a',
       bg: '#fde047',
       bold: true,
-      marginTop: idx === 0 && block.tkdxPillars.length === 0 ? 6 : 3,
-      padY: 3,
+      marginTop: idx === 0 && block.phucNgamPillars.length === 0 && block.tkdxPillars.length === 0 ? 5 : 2,
+      padY: 2,
     });
   });
 
-  block.shenSha.forEach((ss, idx) => {
-    addItem(ss, {
-      fontSize: 13,
+  if (block.shenSha.length > 0) {
+    addItem(block.shenSha.join(', '), {
+      fontSize: 11.5,
       color: '#0f172a',
       bold: true,
       italic: true,
-      marginTop: idx === 0 ? 5 : 2,
+      marginTop: 4,
     });
-  });
+  }
 
   block.dvInteractions.forEach((dvInt, idx) => {
     addItem(dvInt, {
-      fontSize: 12.5,
+      fontSize: 11.5,
       color: '#1e293b',
       bold: true,
-      marginTop: idx === 0 ? 5 : 2,
+      marginTop: idx === 0 ? 4 : 2,
     });
   });
 
-  total += 10; // bottom padding
+  if (showFourLayers && block.dvExtraRelations.length > 0) {
+    addItem(block.dvExtraRelations.join(' · '), {
+      fontSize: 11,
+      color: '#334155',
+      italic: true,
+      marginTop: 3,
+    });
+  }
+
+  total += 10;
   return { items, totalHeight: total };
+}
+
+function buildRowSubLayers(
+  ctx: CanvasRenderingContext2D,
+  row: DaiVanYearRow,
+  maxWidth: number
+): SubLayerLine[] {
+  const fl = row.fourLayers;
+  const subFontSize = 12;
+  ctx.font = makeFont(subFontSize, false, false);
+
+  const result: SubLayerLine[] = [];
+  const pushSub = (
+    prefix: string,
+    body: string,
+    colorNormal: string,
+    colorStrong: string
+  ) => {
+    if (!body.trim()) return;
+    const full = `${prefix} ${body}`;
+    const wrapped = wrapText(ctx, full, maxWidth);
+    result.push({ prefix, body, wrapped, colorNormal, colorStrong });
+  };
+
+  if (fl.layer1Can.length > 0) {
+    pushSub('Thiên Can:', fl.layer1Can.join(' · '), '#1e3a8a', '#e0f2fe');
+  }
+  if (fl.layer2Chi.length > 0) {
+    pushSub('Địa Chi:', fl.layer2Chi.join(' · '), '#065f46', '#d1fae5');
+  }
+
+  const t3t4Parts: string[] = [];
+  if (fl.layer3Internal.label) t3t4Parts.push(fl.layer3Internal.label);
+  if (fl.layer4KongWang) t3t4Parts.push('Không Vong');
+  if (fl.layer4ShenSha.length > 0) t3t4Parts.push(`Thần sát: ${fl.layer4ShenSha.join(', ')}`);
+  if (fl.layer4NaYin.name) {
+    t3t4Parts.push(
+      `Nạp âm: ${fl.layer4NaYin.name}${fl.layer4NaYin.relationToNatal ? ` (${fl.layer4NaYin.relationToNatal})` : ''}`
+    );
+  }
+  if (t3t4Parts.length > 0) {
+    pushSub('Nội trụ:', t3t4Parts.join(' · '), '#475569', '#fef9c3');
+  }
+
+  return result;
 }
 
 function measureBlock(
   ctx: CanvasRenderingContext2D,
-  block: DaiVanBlock
+  block: DaiVanBlock,
+  showFourLayers: boolean
 ): MeasuredBlock {
-  const intFontSize = 14.5;
-  const intLineH = 19;
+  const intFontSize = 14;
+  const intLineH = 18;
+  const subLineH = 15.5;
   const intMaxW = COL_WIDTHS[4] - 14;
-  const minRowH = 29;
+  const minRowH = showFourLayers ? 34 : 29;
 
   const measuredRows: MeasuredRow[] = block.rows.map((row) => {
     const isStrong = row.interactionSeverity === 'strong';
@@ -382,8 +502,15 @@ function measureBlock(
     const interactionLines = row.interactionText
       ? wrapText(ctx, row.interactionText, intMaxW)
       : [];
-    const intHeight =
-      interactionLines.length > 0 ? interactionLines.length * intLineH + 10 : minRowH;
+
+    const subLayers = showFourLayers
+      ? buildRowSubLayers(ctx, row, intMaxW)
+      : [];
+    const subTotalLines = subLayers.reduce((acc, s) => acc + s.wrapped.length, 0);
+
+    const coreH = interactionLines.length * intLineH;
+    const subH = subTotalLines * subLineH + (subTotalLines > 0 && coreH > 0 ? 4 : 0);
+    const intHeight = coreH + subH + 10;
 
     const lnBadges = buildLnBadges(ctx, row, COL_WIDTHS[2]);
     const lnHeight = lnBadges.reduce((acc, b) => acc + b.minHeight, 0);
@@ -396,15 +523,15 @@ function measureBlock(
       row,
       height,
       interactionLines,
+      subLayers,
       lnBadges,
       tvBadges,
     };
   });
 
-  const dvMeasured = measureDvItems(ctx, block, COL_WIDTHS[0]);
+  const dvMeasured = measureDvItems(ctx, block, COL_WIDTHS[0], showFourLayers);
   let rowsTotal = measuredRows.reduce((acc, r) => acc + r.height, 0);
 
-  // Ensure the merged Đại Vận column never overflows its block height
   if (dvMeasured.totalHeight > rowsTotal && measuredRows.length > 0) {
     const deficit = dvMeasured.totalHeight - rowsTotal;
     const extraPerRow = Math.ceil(deficit / measuredRows.length);
@@ -450,8 +577,8 @@ function drawNoteBadges(
 
   const totalMin = badges.reduce((s, b) => s + b.minHeight, 0);
   const extra = Math.max(0, cellH - totalMin);
-  const fontSize = 13.5;
-  const lineH = 17;
+  const fontSize = 13;
+  const lineH = 16.5;
 
   let curY = cellY;
   badges.forEach((badge, idx) => {
@@ -460,11 +587,9 @@ function drawNoteBadges(
       ? cellY + cellH - curY
       : Math.round(badge.minHeight + (extra * badge.minHeight) / Math.max(1, totalMin));
 
-    // Background fill
     ctx.fillStyle = badge.bg;
     ctx.fillRect(cellX, curY, cellW, allocatedH);
 
-    // Subtle divider between stacked badges
     if (idx > 0) {
       ctx.strokeStyle = badge.bg === '#ffffff' ? '#cbd5e1' : 'rgba(255,255,255,0.45)';
       ctx.lineWidth = 1;
@@ -474,7 +599,6 @@ function drawNoteBadges(
       ctx.stroke();
     }
 
-    // Centered multi-line text
     drawClippedText(ctx, cellX + 2, curY + 1, cellW - 4, allocatedH - 2, () => {
       ctx.font = makeFont(fontSize, !!badge.bold, !!badge.italic);
       ctx.fillStyle = badge.color;
@@ -498,33 +622,27 @@ function drawPageHeader(
 ): number {
   let y = 0;
 
-  // Title
-  ctx.font = makeFont(22, true, false);
+  ctx.font = makeFont(21, true, false);
   ctx.fillStyle = '#0f172a';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(titleText, PAGE_W / 2, y + 16);
-  y += 32;
+  ctx.fillText(titleText, PAGE_W / 2, y + 15);
+  y += 30;
 
-  // Legend line
   const legendSegments: { text: string; color: string; bold?: boolean; italic?: boolean }[] = [
     { text: '*tam hợp', color: '#b91c1c', bold: true, italic: true },
-    { text: '  ·  ', color: '#64748b' },
+    { text: ' · ', color: '#64748b' },
     { text: '#tam hội', color: '#b91c1c', bold: true, italic: true },
-    { text: '  ·  ', color: '#64748b' },
-    { text: 'X', color: '#0f172a', bold: true },
-    { text: ': xung  ·  ', color: '#334155' },
-    { text: 'H', color: '#0f172a', bold: true },
-    { text: ': hình  ·  ', color: '#334155' },
-    { text: '3H', color: '#0f172a', bold: true },
-    { text: ': tam hình / tự hình  ·  ', color: '#334155' },
+    { text: ' · ', color: '#64748b' },
     { text: 'tkđx', color: '#0f172a', bold: true },
-    { text: ': thiên khắc địa xung  ·  ', color: '#334155' },
+    { text: ': thiên khắc địa xung · ', color: '#334155' },
     { text: 'thđh', color: '#0f172a', bold: true },
-    { text: ': thiên hợp địa hợp', color: '#334155' },
+    { text: ': thiên hợp địa hợp · ', color: '#334155' },
+    { text: 'phục ngâm', color: '#6d28d9', bold: true },
+    { text: ': trùng Can Chi', color: '#334155' },
   ];
 
-  const legendFontSize = 13.5;
+  const legendFontSize = 13;
   let totalW = 0;
   for (const seg of legendSegments) {
     ctx.font = makeFont(legendFontSize, !!seg.bold, !!seg.italic);
@@ -537,24 +655,59 @@ function drawPageHeader(
   for (const seg of legendSegments) {
     ctx.font = makeFont(legendFontSize, !!seg.bold, !!seg.italic);
     ctx.fillStyle = seg.color;
-    ctx.fillText(seg.text, curX, y + 11);
+    ctx.fillText(seg.text, curX, y + 10);
     curX += ctx.measureText(seg.text).width;
   }
 
-  y += 26;
+  y += 24;
   return y;
+}
+
+function measureSummaryHeight(
+  ctx: CanvasRenderingContext2D,
+  detailData: BaziDaiVanDetailResult,
+  showFourLayers: boolean
+): { height: number; natalLines: string[] } {
+  const rowCount = showFourLayers ? 6 : 4;
+  const tableH = rowCount * 28;
+  if (!showFourLayers) {
+    return { height: tableH + 10, natalLines: [] };
+  }
+
+  ctx.font = makeFont(12.5, false, false);
+  const maxW = PAGE_W - 24;
+  const ns = detailData.natalSummary;
+  const rawLines: string[] = [
+    `Tuần Không (Nhật Trụ): ${ns.kongWangZhis.join(', ')}  ·  Bản mệnh Nạp Âm: ${ns.natalNaYin.name} (${ns.natalNaYin.element})`,
+  ];
+  if (ns.layer1Can.length > 0) {
+    rawLines.push(`Thiên Can nguyên cục: ${ns.layer1Can.join(' · ')}`);
+  }
+  if (ns.layer2Chi.length > 0) {
+    rawLines.push(`Địa Chi nguyên cục: ${ns.layer2Chi.join(' · ')}`);
+  }
+
+  const natalLines: string[] = [];
+  for (const rl of rawLines) {
+    natalLines.push(...wrapText(ctx, rl, maxW));
+  }
+  const boxH = natalLines.length * 17 + 12;
+  return { height: tableH + 6 + boxH + 10, natalLines };
 }
 
 function drawSummaryTable(
   ctx: CanvasRenderingContext2D,
   detailData: BaziDaiVanDetailResult,
-  startY: number
+  startY: number,
+  showFourLayers: boolean,
+  natalLines: string[]
 ): number {
-  const rowH = 30;
+  const rowH = 28;
+  const rowCount = showFourLayers ? 6 : 4;
   const labelW = COL_WIDTHS[0];
   const pillarCount = Math.max(1, detailData.pillarRules.length);
   const colW = (PAGE_W - labelW) / pillarCount;
-  const tableH = rowH * 3;
+  const tableH = rowH * rowCount;
 
   // Row backgrounds
   ctx.fillStyle = '#f1f5f9';
@@ -570,50 +723,105 @@ function drawSummaryTable(
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(labelW, startY + rowH * 2, PAGE_W - labelW, rowH);
 
-  // Text
+  ctx.fillStyle = '#f5f3ff';
+  ctx.fillRect(0, startY + rowH * 3, labelW, rowH);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(labelW, startY + rowH * 3, PAGE_W - labelW, rowH);
+
+  if (showFourLayers) {
+    ctx.fillStyle = '#f0fdf4';
+    ctx.fillRect(0, startY + rowH * 4, labelW, rowH);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(labelW, startY + rowH * 4, PAGE_W - labelW, rowH);
+
+    ctx.fillStyle = '#faf5ff';
+    ctx.fillRect(0, startY + rowH * 5, labelW, rowH);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(labelW, startY + rowH * 5, PAGE_W - labelW, rowH);
+  }
+
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
   // Row 0: Headers
-  ctx.font = makeFont(14, true, false);
+  ctx.font = makeFont(13.5, true, false);
   ctx.fillStyle = '#0f172a';
-  ctx.fillText('Quy ước', labelW / 2, startY + rowH / 2);
+  ctx.fillText('Quy ước 4 Trụ', labelW / 2, startY + rowH / 2);
 
   detailData.pillarRules.forEach((pr, idx) => {
     const cx = labelW + idx * colW + colW / 2;
-    ctx.font = makeFont(14, true, false);
+    ctx.font = makeFont(13.5, true, false);
     ctx.fillStyle = '#0f172a';
     ctx.fillText(`${pr.pillarLabel} (${pr.canChi})`, cx, startY + rowH / 2);
   });
 
   // Row 1: TKĐX
-  ctx.font = makeFont(14, true, false);
+  ctx.font = makeFont(13, true, false);
   ctx.fillStyle = '#1e3a8a';
-  ctx.fillText('TKĐX', labelW / 2, startY + rowH + rowH / 2);
-
+  ctx.fillText('TKĐX (Phản ngâm)', labelW / 2, startY + rowH * 1.5);
   detailData.pillarRules.forEach((pr, idx) => {
     const cx = labelW + idx * colW + colW / 2;
-    ctx.font = makeFont(14, true, false);
+    ctx.font = makeFont(13, true, false);
     ctx.fillStyle = '#1e293b';
-    ctx.fillText(`${pr.tkdx[0]}  ·  ${pr.tkdx[1]}`, cx, startY + rowH + rowH / 2);
+    ctx.fillText(`${pr.tkdx[0]}  ·  ${pr.tkdx[1]}`, cx, startY + rowH * 1.5);
   });
 
   // Row 2: THĐH
-  ctx.font = makeFont(14, true, false);
+  ctx.font = makeFont(13, true, false);
   ctx.fillStyle = '#78350f';
-  ctx.fillText('THĐH', labelW / 2, startY + rowH * 2 + rowH / 2);
-
+  ctx.fillText('THĐH', labelW / 2, startY + rowH * 2.5);
   detailData.pillarRules.forEach((pr, idx) => {
     const cx = labelW + idx * colW + colW / 2;
-    ctx.font = makeFont(14, true, false);
+    ctx.font = makeFont(13, true, false);
     ctx.fillStyle = '#1e293b';
-    ctx.fillText(pr.thdh, cx, startY + rowH * 2 + rowH / 2);
+    ctx.fillText(pr.thdh, cx, startY + rowH * 2.5);
   });
+
+  // Row 3: Phục Ngâm (Can Chi trùng trụ)
+  ctx.font = makeFont(13, true, false);
+  ctx.fillStyle = '#5b21b6';
+  ctx.fillText('Phục ngâm', labelW / 2, startY + rowH * 3.5);
+  detailData.pillarRules.forEach((pr, idx) => {
+    const cx = labelW + idx * colW + colW / 2;
+    ctx.font = makeFont(13, true, false);
+    ctx.fillStyle = '#5b21b6';
+    ctx.fillText(pr.canChi, cx, startY + rowH * 3.5);
+  });
+
+  if (showFourLayers) {
+    // Row 4: Can Chi Đồng Trụ (Nội trụ)
+    ctx.font = makeFont(12.5, true, false);
+    ctx.fillStyle = '#166534';
+    ctx.fillText('Nội trụ', labelW / 2, startY + rowH * 4.5);
+    detailData.pillarRules.forEach((pr, idx) => {
+      const cx = labelW + idx * colW + colW / 2;
+      ctx.font = makeFont(12.5, true, false);
+      ctx.fillStyle =
+        pr.internalState.code === 'cai_dau' || pr.internalState.code === 'tiet_cuoc'
+          ? '#9a3412'
+          : pr.internalState.code === 'dong_the'
+            ? '#166534'
+            : '#1e3a8a';
+      ctx.fillText(pr.internalState.label, cx, startY + rowH * 4.5);
+    });
+
+    // Row 5: Nạp Âm & Không Vong
+    ctx.font = makeFont(12.5, true, false);
+    ctx.fillStyle = '#581c87';
+    ctx.fillText('Nạp âm / KV', labelW / 2, startY + rowH * 5.5);
+    detailData.pillarRules.forEach((pr, idx) => {
+      const cx = labelW + idx * colW + colW / 2;
+      ctx.font = makeFont(12.5, pr.isKongWang, false);
+      ctx.fillStyle = pr.isKongWang ? '#b45309' : '#1e293b';
+      const label = `${pr.naYin.name}${pr.isKongWang ? ' [Không Vong]' : ''}`;
+      ctx.fillText(label, cx, startY + rowH * 5.5);
+    });
+  }
 
   // Grid borders
   ctx.strokeStyle = '#475569';
   ctx.lineWidth = 1;
-  for (let r = 1; r <= 2; r++) {
+  for (let r = 1; r < rowCount; r++) {
     const ly = startY + r * rowH + 0.5;
     ctx.beginPath();
     ctx.moveTo(0, ly);
@@ -628,24 +836,45 @@ function drawSummaryTable(
     ctx.stroke();
   }
 
-  // Outer border
   ctx.strokeStyle = '#0f172a';
   ctx.lineWidth = 1.5;
   ctx.strokeRect(0.75, startY + 0.75, PAGE_W - 1.5, tableH - 1.5);
 
-  return startY + tableH + 12;
+  let nextY = startY + tableH + 6;
+
+  if (showFourLayers && natalLines.length > 0) {
+    const boxH = natalLines.length * 17 + 12;
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(0, nextY, PAGE_W, boxH);
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(0.5, nextY + 0.5, PAGE_W - 1, boxH - 1);
+
+    ctx.font = makeFont(12.5, false, false);
+    ctx.fillStyle = '#1e293b';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    natalLines.forEach((line, idx) => {
+      ctx.fillText(line, 12, nextY + 6 + idx * 17 + 8.5);
+    });
+    nextY += boxH + 10;
+  } else {
+    nextY += 4;
+  }
+
+  return nextY;
 }
 
 function drawMainTableHeader(
   ctx: CanvasRenderingContext2D,
   startY: number
 ): number {
-  const headerH = 34;
+  const headerH = 32;
 
   ctx.fillStyle = '#f1f5f9';
   ctx.fillRect(0, startY, PAGE_W, headerH);
 
-  ctx.font = makeFont(14.5, true, false);
+  ctx.font = makeFont(14, true, false);
   ctx.fillStyle = '#0f172a';
   ctx.textBaseline = 'middle';
 
@@ -661,7 +890,6 @@ function drawMainTableHeader(
     }
   });
 
-  // Vertical dividers
   ctx.strokeStyle = '#475569';
   ctx.lineWidth = 1;
   for (let i = 1; i < COL_X.length; i++) {
@@ -672,7 +900,6 @@ function drawMainTableHeader(
     ctx.stroke();
   }
 
-  // Top & bottom bold borders + sides
   ctx.strokeStyle = '#0f172a';
   ctx.lineWidth = 1.8;
   ctx.strokeRect(0.9, startY + 0.9, PAGE_W - 1.8, headerH - 1.8);
@@ -687,79 +914,95 @@ function drawMeasuredBlock(
 ): number {
   const blockH = mb.totalHeight;
 
-  // 1. Draw Đại Vận column background (white)
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(COL_X[0], startY, COL_WIDTHS[0], blockH);
 
-  // 2. Draw each year row (columns 1..6)
   let rowY = startY;
   mb.rows.forEach((mr, rIdx) => {
     const row = mr.row;
     const h = mr.height;
 
-    // Default white background for cols 1, 2, 3, 5, 6
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(COL_X[1], rowY, PAGE_W - COL_X[1], h);
 
-    // Col 4: Interaction background
     const isStrong = row.interactionSeverity === 'strong';
     if (isStrong) {
       ctx.fillStyle = '#2563eb';
       ctx.fillRect(COL_X[4], rowY, COL_WIDTHS[4], h);
     } else if (rIdx % 2 === 1) {
-      ctx.fillStyle = '#e0f2fe';
+      ctx.fillStyle = '#f0f9ff';
       ctx.fillRect(COL_X[4], rowY, COL_WIDTHS[4], h);
     }
 
-    // Col 1: DL (Year)
+    // Col 1: DL
     drawClippedText(ctx, COL_X[1], rowY, COL_WIDTHS[1], h, () => {
-      ctx.font = makeFont(14.5, true, false);
+      ctx.font = makeFont(14, true, false);
       ctx.fillStyle = '#0f172a';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(String(row.year), COL_X[1] + COL_WIDTHS[1] / 2, rowY + h / 2);
     });
 
-    // Col 2: Ghi chú Lưu Niên
+    // Col 2: Ghi chú LN
     drawNoteBadges(ctx, mr.lnBadges, COL_X[2], rowY, COL_WIDTHS[2], h);
 
-    // Col 3: Năm AL (+ age bold on first row of block)
+    // Col 3: Năm AL
     drawClippedText(ctx, COL_X[3] + 4, rowY, COL_WIDTHS[3] - 8, h, () => {
       ctx.textBaseline = 'middle';
       const cy = rowY + h / 2;
-      ctx.font = makeFont(14.5, false, false);
+      ctx.font = makeFont(14, false, false);
       ctx.fillStyle = '#0f172a';
       ctx.textAlign = 'left';
-      ctx.fillText(row.lnCanChi, COL_X[3] + 8, cy);
+      ctx.fillText(row.lnCanChi, COL_X[3] + 7, cy);
 
       if (row.isFirstOfBlock) {
-        ctx.font = makeFont(14.5, true, false);
+        ctx.font = makeFont(14, true, false);
         ctx.fillStyle = '#0f172a';
         ctx.textAlign = 'right';
-        ctx.fillText(String(row.age), COL_X[3] + COL_WIDTHS[3] - 8, cy);
+        ctx.fillText(String(row.age), COL_X[3] + COL_WIDTHS[3] - 7, cy);
       }
     });
 
-    // Col 4: Hình · Xung · Khắc · Phá
+    // Col 4: Core Hình-Xung-Khắc-Phá + 4 Tầng
     drawClippedText(ctx, COL_X[4] + 6, rowY + 2, COL_WIDTHS[4] - 12, h - 4, () => {
+      const coreLineH = 18;
+      const subLineH = 15.5;
+      const coreH = mr.interactionLines.length * coreLineH;
+      const subCount = mr.subLayers.reduce((s, l) => s + l.wrapped.length, 0);
+      const gap = coreH > 0 && subCount > 0 ? 4 : 0;
+      const totalContentH = coreH + gap + subCount * subLineH;
+      let curTextY = rowY + Math.max(4, (h - totalContentH) / 2);
+
       if (mr.interactionLines.length > 0) {
-        const lineH = 19;
-        ctx.font = makeFont(14.5, isStrong, true);
+        ctx.font = makeFont(14, isStrong, true);
         ctx.fillStyle = isStrong ? '#ffffff' : '#0f172a';
         ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
-
-        const textBlockH = mr.interactionLines.length * lineH;
-        const firstLineY = rowY + (h - textBlockH) / 2 + lineH / 2;
-        mr.interactionLines.forEach((line, lIdx) => {
-          ctx.fillText(line, COL_X[4] + 8, firstLineY + lIdx * lineH);
+        mr.interactionLines.forEach((line) => {
+          ctx.fillText(line, COL_X[4] + 8, curTextY + coreLineH / 2);
+          curTextY += coreLineH;
         });
+      }
+
+      if (gap > 0) curTextY += gap;
+
+      if (mr.subLayers.length > 0) {
+        ctx.font = makeFont(12, false, false);
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        for (const sl of mr.subLayers) {
+          ctx.fillStyle = isStrong ? sl.colorStrong : sl.colorNormal;
+          for (const line of sl.wrapped) {
+            ctx.fillText(line, COL_X[4] + 8, curTextY + subLineH / 2);
+            curTextY += subLineH;
+          }
+        }
       }
     });
 
     // Col 5: Tiểu Vận
     drawClippedText(ctx, COL_X[5] + 4, rowY, COL_WIDTHS[5] - 8, h, () => {
-      ctx.font = makeFont(14.5, false, false);
+      ctx.font = makeFont(14, false, false);
       ctx.fillStyle = '#0f172a';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -769,7 +1012,6 @@ function drawMeasuredBlock(
     // Col 6: Ghi chú TV
     drawNoteBadges(ctx, mr.tvBadges, COL_X[6], rowY, COL_WIDTHS[6], h);
 
-    // Row horizontal separator (cols 1..6)
     if (rIdx > 0) {
       ctx.strokeStyle = '#64748b';
       ctx.lineWidth = 0.85;
@@ -782,7 +1024,7 @@ function drawMeasuredBlock(
     rowY += h;
   });
 
-  // 3. Draw Đại Vận column content cleanly (vertically top-aligned with comfortable padding)
+  // Draw Đại Vận column
   drawClippedText(ctx, COL_X[0] + 2, startY + 2, COL_WIDTHS[0] - 4, blockH - 4, () => {
     let curY = startY + 8;
     const centerX = COL_X[0] + COL_WIDTHS[0] / 2;
@@ -801,7 +1043,7 @@ function drawMeasuredBlock(
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
 
-      const lineH = Math.ceil(item.fontSize * 1.28);
+      const lineH = Math.ceil(item.fontSize * 1.26);
       const textBlockH = item.lines.length * lineH;
       const firstLineY = curY + (boxH - textBlockH) / 2 + lineH / 2;
       item.lines.forEach((line, lIdx) => {
@@ -812,7 +1054,6 @@ function drawMeasuredBlock(
     }
   });
 
-  // 4. Vertical column lines across the whole block
   ctx.strokeStyle = '#475569';
   ctx.lineWidth = 1;
   for (let i = 1; i < COL_X.length; i++) {
@@ -823,7 +1064,6 @@ function drawMeasuredBlock(
     ctx.stroke();
   }
 
-  // 5. Crisp outer block border (thick top/bottom divider between Đại Vận blocks)
   ctx.strokeStyle = '#0f172a';
   ctx.lineWidth = 1.6;
   ctx.strokeRect(0.8, startY + 0.8, PAGE_W - 1.6, blockH - 1.6);
@@ -837,8 +1077,8 @@ function measureWarningsBox(
 ): { lines: { text: string; color: string }[]; height: number } {
   if (warnings.length === 0) return { lines: [], height: 0 };
 
-  const fontSize = 14;
-  const lineH = 20;
+  const fontSize = 13.5;
+  const lineH = 19;
   const maxW = PAGE_W - 28;
   ctx.font = makeFont(fontSize, true, true);
 
@@ -849,13 +1089,13 @@ function measureWarningsBox(
   }
 
   const footerNote =
-    '• Vào những năm, tháng, ngày, giờ trên, có thể xảy ra bất lợi cho bản thân hoặc người thân.';
+    '• Lưu ý: Thần Sát đi kèm cần phối hợp cùng Dụng thần / Hỷ - Kỵ thần của nguyên cục để định cát hung chính xác.';
   const wrappedNote = wrapText(ctx, footerNote, maxW);
   wrappedNote.forEach((line) => allLines.push({ text: line, color: '#78350f' }));
 
   return {
     lines: allLines,
-    height: allLines.length * lineH + 20,
+    height: allLines.length * lineH + 18,
   };
 }
 
@@ -876,15 +1116,15 @@ function drawWarningsBox(
   ctx.lineWidth = 1.4;
   ctx.strokeRect(0.7, boxY + 0.7, PAGE_W - 1.4, boxH - 1.4);
 
-  const fontSize = 14;
-  const lineH = 20;
+  const fontSize = 13.5;
+  const lineH = 19;
   ctx.font = makeFont(fontSize, true, true);
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
 
   measured.lines.forEach((item, idx) => {
     ctx.fillStyle = item.color;
-    ctx.fillText(item.text, 14, boxY + 10 + idx * lineH + lineH / 2);
+    ctx.fillText(item.text, 14, boxY + 9 + idx * lineH + lineH / 2);
   });
 
   return boxY + boxH;
@@ -908,14 +1148,10 @@ function drawPageFooter(
   ctx.fillText(`Trang ${pageNum} / ${totalPages}`, PAGE_W - 2, y);
 }
 
-/**
- * Generates a crisp multi-page A4 PDF using direct HTML5 2D Canvas rendering
- * (zero DOM/CSS reflow or html2canvas table overlap bugs).
- */
 export async function exportBaziDaiVanToPdf(
   options: ExportBaziDaiVanPdfOptions
 ): Promise<ExportBaziDaiVanPdfResult> {
-  const { personName, birthYear, detailData, blocks } = options;
+  const { personName, birthYear, detailData, blocks, showFourLayers = true } = options;
 
   if (typeof document !== 'undefined' && document.fonts) {
     await document.fonts.ready;
@@ -925,7 +1161,6 @@ export async function exportBaziDaiVanToPdf(
     ? personName.trim().toUpperCase()
     : 'BẢNG CHI TIẾT ĐẠI VẬN TỨ TRỤ';
 
-  // Offscreen measurement canvas
   const measureCanvas = document.createElement('canvas');
   measureCanvas.width = 10;
   measureCanvas.height = 10;
@@ -934,18 +1169,16 @@ export async function exportBaziDaiVanToPdf(
     throw new Error('Canvas 2D context unavailable');
   }
 
-  // Measure every Đại Vận block with exact wrapped heights
-  const measuredBlocks = blocks.map((b) => measureBlock(mCtx, b));
+  const measuredBlocks = blocks.map((b) => measureBlock(mCtx, b, showFourLayers));
+  const summaryMeasured = measureSummaryHeight(mCtx, detailData, showFourLayers);
   const warningsMeasured = measureWarningsBox(mCtx, detailData.natalWarnings);
 
-  // Compute exact available body height per page
   const footerReserve = 28;
-  const page1TopUsed = 58 + 102 + 34; // header(58) + summary(90+12) + tableHeader(34)
-  const pageNTopUsed = 58 + 34; // header(58) + tableHeader(34)
-  const page1MaxBody = PAGE_H - page1TopUsed - footerReserve;
-  const pageNMaxBody = PAGE_H - pageNTopUsed - footerReserve;
+  const headerH = 54;
+  const tableHeaderH = 32;
+  const page1MaxBody = PAGE_H - (headerH + summaryMeasured.height + tableHeaderH) - footerReserve;
+  const pageNMaxBody = PAGE_H - (headerH + tableHeaderH) - footerReserve;
 
-  // Paginate blocks by actual measured pixel height (never splitting a block unless a single block exceeds a full page)
   interface PdfPagePlan {
     isFirst: boolean;
     blocks: MeasuredBlock[];
@@ -1001,14 +1234,13 @@ export async function exportBaziDaiVanToPdf(
 
   const totalPages = Math.max(1, pagePlans.length);
   const pdf = new jsPDF('p', 'mm', 'a4');
-  const pdfW = pdf.internal.pageSize.getWidth(); // 210mm
-  const pdfH = pdf.internal.pageSize.getHeight(); // 297mm
+  const pdfW = pdf.internal.pageSize.getWidth();
+  const pdfH = pdf.internal.pageSize.getHeight();
   const marginX = 8;
   const marginY = 8;
-  const drawW = pdfW - marginX * 2; // 194mm
-  const drawH = pdfH - marginY * 2; // 281mm
+  const drawW = pdfW - marginX * 2;
+  const drawH = pdfH - marginY * 2;
 
-  // Reusable high-DPI page canvas
   const pageCanvas = document.createElement('canvas');
   pageCanvas.width = PAGE_W * CANVAS_SCALE;
   pageCanvas.height = PAGE_H * CANVAS_SCALE;
@@ -1020,18 +1252,16 @@ export async function exportBaziDaiVanToPdf(
   for (let pIdx = 0; pIdx < pagePlans.length; pIdx++) {
     const plan = pagePlans[pIdx];
 
-    // Clear with crisp white background
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, pageCanvas.width, pageCanvas.height);
 
-    // Apply 2x HiDPI scale
     ctx.setTransform(CANVAS_SCALE, 0, 0, CANVAS_SCALE, 0, 0);
 
     let y = drawPageHeader(ctx, titleText);
 
     if (plan.isFirst) {
-      y = drawSummaryTable(ctx, detailData, y);
+      y = drawSummaryTable(ctx, detailData, y, showFourLayers, summaryMeasured.natalLines);
     }
 
     if (plan.blocks.length > 0) {
