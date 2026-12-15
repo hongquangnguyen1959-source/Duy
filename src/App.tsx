@@ -3210,7 +3210,7 @@ const FastInput = React.memo(
   },
 );
 
-const APP_PASSCODE = "Anhduy123";
+const APP_PASSCODE = "L@ndmark123";
 const APP_PASSCODE_STORAGE_KEY = "app_passcode_unlocked_v1";
 
 export default function App() {
