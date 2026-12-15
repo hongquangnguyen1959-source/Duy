@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback, useMemo } from "react";
-import { Lock, Unlock, ZoomIn, ZoomOut, Maximize2 } from "lucide-react";
+import { Lock, Unlock, ZoomIn, ZoomOut, Maximize2, RotateCcw, RotateCw } from "lucide-react";
 import { TransformWrapper, TransformComponent } from "./common/ZoomPanView";
 import { Que12HaoPhongThuyNha } from "./Que12HaoPhongThuyNha";
 import { 
@@ -465,6 +465,11 @@ export function Compass24({
   const isDraggingPhucDucRef = useRef(false);
   const [isDraggingPhucDuc2, setIsDraggingPhucDuc2] = useState(false);
   const isDraggingPhucDuc2Ref = useRef(false);
+  const [phucDucOnlyDrag, setPhucDucOnlyDrag] = useState(false);
+  const phucDucOnlyDragRef = useRef(false);
+  phucDucOnlyDragRef.current = phucDucOnlyDrag;
+  const lastPointerAngleRef = useRef(0);
+  const totalDragAngleRef = useRef(0);
 
   const [activePDLayerState, setActivePDLayer] = useState<1 | 2>(1);
   const activePDLayer = forcedActivePDLayer !== undefined ? forcedActivePDLayer : activePDLayerState;
@@ -1197,6 +1202,48 @@ export function Compass24({
     return angle;
   };
 
+  const changeRotationRef = useRef(changeRotation);
+  changeRotationRef.current = changeRotation;
+  const changePhucDucRotationRef = useRef(changePhucDucRotation);
+  changePhucDucRotationRef.current = changePhucDucRotation;
+  const changePhucDucRotation2Ref = useRef(changePhucDucRotation2);
+  changePhucDucRotation2Ref.current = changePhucDucRotation2;
+  const changeSelectedStarIndexRef = useRef(changeSelectedStarIndex);
+  changeSelectedStarIndexRef.current = changeSelectedStarIndex;
+
+  const stepActivePhucDucRing = (deltaDeg: number) => {
+    if (isLocked || activeCompassIndex !== 1) return;
+    changeSelectedStarIndex(null);
+    if (activePDLayer === 1) {
+      setHasManuallyRotatedPhucDuc(true);
+      const nextRot = Math.round((phucDucRotationRef.current + deltaDeg) / 15) * 15;
+      phucDucRotationRef.current = nextRot;
+      changePhucDucRotation(nextRot);
+    } else {
+      setHasManuallyRotatedPhucDuc2(true);
+      const nextRot = Math.round((phucDucRotation2Ref.current + deltaDeg) / 15) * 15;
+      phucDucRotation2Ref.current = nextRot;
+      changePhucDucRotation2(nextRot);
+    }
+    triggerVibration(15);
+  };
+
+  const alignPhucToMountainIndex = (mountainIdx: number) => {
+    if (isLocked || activeCompassIndex !== 1) return;
+    changeSelectedStarIndex(null);
+    const targetRot = mountainIdx * 15;
+    if (activePDLayer === 1) {
+      setHasManuallyRotatedPhucDuc(true);
+      phucDucRotationRef.current = targetRot;
+      changePhucDucRotation(targetRot);
+    } else {
+      setHasManuallyRotatedPhucDuc2(true);
+      phucDucRotation2Ref.current = targetRot;
+      changePhucDucRotation2(targetRot);
+    }
+    triggerVibration(15);
+  };
+
   const handlePointerDown = (e: React.MouseEvent | React.TouchEvent) => {
     if (activeCompassIndex === 2) return; // Disable dragging in "La Bàn Đánh Dấu Sai"
     if (isLocked) return;
@@ -1208,6 +1255,7 @@ export function Compass24({
     }
 
     hasDraggedRef.current = false;
+    totalDragAngleRef.current = 0;
 
     const rect = compassRef.current.getBoundingClientRect();
     const centerX = rect.left + rect.width / 2;
@@ -1233,21 +1281,34 @@ export function Compass24({
     const radius = rect.width / 2;
 
     // Do not initiate drag if tapping inside the stationary center hexagram button
-    if (distance < radius * 0.16) {
+    if (distance < radius * 0.14) {
       return;
     }
 
-    // Do not initiate drag if touching outside the compass circle (allows vertical page scrolling)
-    const maxActiveRadius = hideOuterRing ? radius * 0.88 : radius;
+    // Generous outer tolerance so grabbing the Phuc Duc rim on mobile always registers cleanly
+    const maxActiveRadius = activeCompassIndex === 1
+      ? (hideOuterRing ? radius * 0.96 : radius * 1.12)
+      : (hideOuterRing ? radius * 0.88 : radius * 1.04);
     if (distance > maxActiveRadius) {
       return;
     }
 
-    const angle = calculateDegree(e);
+    // Prevent parent ZoomPanView / browser from hijacking single-finger rotation
+    e.stopPropagation();
 
-    // If user touches outer ring area (Phuc Duc Ring: between 0.68 * radius and 1.0 * radius)
-    if (activeCompassIndex === 1 && distance >= radius * 0.68 && distance <= radius) {
-      if (activePDLayer === 1) {
+    const angle = calculateDegree(e);
+    lastPointerAngleRef.current = angle;
+
+    const targetEl = e.target as HTMLElement | null;
+    const hitPhucDucEl = Boolean(targetEl?.closest?.('[data-phuc-duc-ring="true"]'));
+
+    // Touching any Phuc Duc star, outer ring band (>= 0.58 * radius), or when "Chỉ xoay Vòng Phúc Đức" is enabled
+    const shouldRotatePhucDuc =
+      activeCompassIndex === 1 &&
+      (phucDucOnlyDragRef.current || hitPhucDucEl || distance >= radius * 0.58);
+
+    if (shouldRotatePhucDuc) {
+      if (activePDLayerRef.current === 1) {
         setIsDraggingPhucDuc(true);
         isDraggingPhucDucRef.current = true;
         setHasManuallyRotatedPhucDuc(true);
@@ -1271,44 +1332,69 @@ export function Compass24({
     setStartAngle(angle - rotationRef.current);
   };
 
+  const isAnyDragging = isDragging || isDraggingPhucDuc || isDraggingPhucDuc2;
+
   useEffect(() => {
+    if (!isAnyDragging) return;
+
     const onPointerMove = (e: MouseEvent | TouchEvent) => {
-      if (isDraggingRef.current || isDraggingPhucDucRef.current || isDraggingPhucDuc2Ref.current || isDragging || isDraggingPhucDuc || isDraggingPhucDuc2) {
+      // Cancel drag immediately if user switches to a 2-finger pinch gesture
+      if ('touches' in e && e.touches && e.touches.length > 1) {
+        isDraggingRef.current = false;
+        isDraggingPhucDucRef.current = false;
+        isDraggingPhucDuc2Ref.current = false;
+        setIsDragging(false);
+        setIsDraggingPhucDuc(false);
+        setIsDraggingPhucDuc2(false);
+        return;
+      }
+
+      if (
+        isDraggingRef.current ||
+        isDraggingPhucDucRef.current ||
+        isDraggingPhucDuc2Ref.current
+      ) {
         if (e.cancelable) {
           e.preventDefault();
         }
-        changeSelectedStarIndex(null);
-        if (isDraggingPhucDucRef.current || isDraggingPhucDuc) {
-          const angle = calculateDegree(e);
-          const newRot = angle - pdStartAngleRef.current;
-          if (Math.abs(newRot - phucDucRotationRef.current) > 1) {
-            hasDraggedRef.current = true;
-          }
-          changePhucDucRotation(newRot);
-        } else if (isDraggingPhucDuc2Ref.current || isDraggingPhucDuc2) {
-          const angle = calculateDegree(e);
-          const newRot = angle - pdStartAngleRef.current;
-          if (Math.abs(newRot - phucDucRotation2Ref.current) > 1) {
-            hasDraggedRef.current = true;
-          }
-          changePhucDucRotation2(newRot);
-        } else if (isDraggingRef.current || isDragging) {
-          const angle = calculateDegree(e);
-          const newRot = angle - startAngleRef.current;
-          if (Math.abs(newRot - rotationRef.current) > 1) {
-            hasDraggedRef.current = true;
-          }
-          changeRotation(newRot);
+        const angle = calculateDegree(e);
+        let delta = angle - lastPointerAngleRef.current;
+        if (delta > 180) delta -= 360;
+        if (delta < -180) delta += 360;
+        lastPointerAngleRef.current = angle;
+
+        totalDragAngleRef.current += Math.abs(delta);
+        if (totalDragAngleRef.current > 2.5) {
+          hasDraggedRef.current = true;
+          changeSelectedStarIndexRef.current(null);
+        }
+
+        if (isDraggingPhucDucRef.current) {
+          const nextRot = phucDucRotationRef.current + delta;
+          phucDucRotationRef.current = nextRot;
+          changePhucDucRotationRef.current(nextRot);
+        } else if (isDraggingPhucDuc2Ref.current) {
+          const nextRot = phucDucRotation2Ref.current + delta;
+          phucDucRotation2Ref.current = nextRot;
+          changePhucDucRotation2Ref.current(nextRot);
+        } else if (isDraggingRef.current) {
+          const nextRot = rotationRef.current + delta;
+          rotationRef.current = nextRot;
+          changeRotationRef.current(nextRot);
         }
       }
     };
 
     const onPointerUp = () => {
-      if (isDraggingPhucDucRef.current || isDraggingPhucDuc) {
-        changePhucDucRotation((prev) => Math.round(prev / 15) * 15);
+      if (isDraggingPhucDucRef.current) {
+        const snapped = Math.round(phucDucRotationRef.current / 15) * 15;
+        phucDucRotationRef.current = snapped;
+        changePhucDucRotationRef.current(snapped);
       }
-      if (isDraggingPhucDuc2Ref.current || isDraggingPhucDuc2) {
-        changePhucDucRotation2((prev) => Math.round(prev / 15) * 15);
+      if (isDraggingPhucDuc2Ref.current) {
+        const snapped = Math.round(phucDucRotation2Ref.current / 15) * 15;
+        phucDucRotation2Ref.current = snapped;
+        changePhucDucRotation2Ref.current(snapped);
       }
       isDraggingRef.current = false;
       isDraggingPhucDucRef.current = false;
@@ -1318,37 +1404,20 @@ export function Compass24({
       setIsDraggingPhucDuc2(false);
     };
 
-    if (isDragging || isDraggingPhucDuc || isDraggingPhucDuc2) {
-      window.addEventListener('mousemove', onPointerMove, { passive: false });
-      window.addEventListener('mouseup', onPointerUp);
-      window.addEventListener('touchmove', onPointerMove, { passive: false });
-      window.addEventListener('touchend', onPointerUp);
-      window.addEventListener('touchcancel', onPointerUp);
-      
-      return () => {
-        window.removeEventListener('mousemove', onPointerMove);
-        window.removeEventListener('mouseup', onPointerUp);
-        window.removeEventListener('touchmove', onPointerMove);
-        window.removeEventListener('touchend', onPointerUp);
-        window.removeEventListener('touchcancel', onPointerUp);
-      };
-    }
-  }, [
-    isDragging,
-    isDraggingPhucDuc,
-    isDraggingPhucDuc2,
-    startAngle,
-    pdStartAngle,
-    activeCompassIndex,
-    activePDLayer,
-    changePhucDucRotation,
-    changePhucDucRotation2,
-    changeRotation,
-    changeSelectedStarIndex,
-    phucDucRotation,
-    phucDucRotation2,
-    rotation
-  ]);
+    window.addEventListener('mousemove', onPointerMove, { passive: false });
+    window.addEventListener('mouseup', onPointerUp);
+    window.addEventListener('touchmove', onPointerMove, { passive: false });
+    window.addEventListener('touchend', onPointerUp);
+    window.addEventListener('touchcancel', onPointerUp);
+
+    return () => {
+      window.removeEventListener('mousemove', onPointerMove);
+      window.removeEventListener('mouseup', onPointerUp);
+      window.removeEventListener('touchmove', onPointerMove);
+      window.removeEventListener('touchend', onPointerUp);
+      window.removeEventListener('touchcancel', onPointerUp);
+    };
+  }, [isAnyDragging]);
 
   if (isReadOnly) {
     return (
@@ -1760,27 +1829,106 @@ export function Compass24({
       </div>
 
       {activeCompassIndex === 1 && (
-        <div className="flex gap-4 mb-4 bg-amber-50 p-2 rounded-2xl border border-amber-200 animate-in fade-in slide-in-from-top-2">
-          <button
-            onClick={() => changeActivePDLayer(2)}
-            className={`px-4 py-2 rounded-xl font-black text-xs uppercase tracking-wider transition-all ${
-              activePDLayer === 2 
-                ? "bg-amber-700 text-white shadow-md shadow-amber-300" 
-                : "bg-white text-amber-800 hover:bg-amber-50"
-            }`}
-          >
-            Hướng: {getMountainNameAtPointer(rotation)}
-          </button>
-          <button
-            onClick={() => changeActivePDLayer(1)}
-            className={`px-4 py-2 rounded-xl font-black text-xs uppercase tracking-wider transition-all ${
-              activePDLayer === 1 
-                ? "bg-amber-600 text-white shadow-md shadow-amber-200" 
-                : "bg-white text-amber-700 hover:bg-amber-50"
-            }`}
-          >
-            Tọa: {selectedSittingMountain || getMountainNameAtPointer(rotation + 180)}
-          </button>
+        <div className="flex flex-col items-center gap-2.5 mb-4 w-full max-w-[540px] px-2 animate-in fade-in slide-in-from-top-2">
+          <div className="flex gap-3 bg-amber-50 p-1.5 rounded-2xl border border-amber-200">
+            <button
+              onClick={() => changeActivePDLayer(2)}
+              className={`px-4 py-2 rounded-xl font-black text-xs uppercase tracking-wider transition-all cursor-pointer ${
+                activePDLayer === 2 
+                  ? "bg-amber-700 text-white shadow-md shadow-amber-300" 
+                  : "bg-white text-amber-800 hover:bg-amber-50"
+              }`}
+            >
+              Hướng: {getMountainNameAtPointer(rotation)}
+            </button>
+            <button
+              onClick={() => changeActivePDLayer(1)}
+              className={`px-4 py-2 rounded-xl font-black text-xs uppercase tracking-wider transition-all cursor-pointer ${
+                activePDLayer === 1 
+                  ? "bg-amber-600 text-white shadow-md shadow-amber-200" 
+                  : "bg-white text-amber-700 hover:bg-amber-50"
+              }`}
+            >
+              Tọa: {selectedSittingMountain || getMountainNameAtPointer(rotation + 180)}
+            </button>
+          </div>
+
+          {/* Thanh xoay nhanh & khóa xoay riêng Vòng Phúc Đức */}
+          <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 bg-white/95 px-2.5 py-2 rounded-2xl border border-amber-200/90 shadow-sm">
+            <button
+              type="button"
+              disabled={isLocked}
+              onClick={() => setPhucDucOnlyDrag((prev) => !prev)}
+              className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer disabled:opacity-50 ${
+                phucDucOnlyDrag
+                  ? "bg-red-600 text-white shadow-sm ring-2 ring-red-200"
+                  : "bg-amber-50 text-amber-900 border border-amber-200 hover:bg-amber-100"
+              }`}
+              title="Bật để chạm bất kỳ đâu trên la bàn cũng chỉ xoay Vòng Phúc Đức, không xoay nhầm 24 Sơn"
+            >
+              {phucDucOnlyDrag ? "Đang khóa la bàn · Xoay Phúc Đức" : "Chỉ xoay Vòng Phúc Đức"}
+            </button>
+
+            <div className="flex items-center gap-1 bg-amber-50/80 p-1 rounded-xl border border-amber-200/80">
+              <button
+                type="button"
+                disabled={isLocked}
+                onClick={() => stepActivePhucDucRing(-15)}
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white hover:bg-amber-100 active:scale-95 text-amber-900 text-[11px] font-bold border border-amber-200/80 transition-all cursor-pointer disabled:opacity-50"
+                title="Xoay Vòng Phúc Đức ngược chiều kim đồng hồ 1 sơn (-15°)"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>-1 sơn</span>
+              </button>
+
+              <label className="inline-flex items-center gap-1 px-1.5 text-[11px] font-bold text-amber-950">
+                <span className="text-red-700">Phúc:</span>
+                <select
+                  disabled={isLocked}
+                  value={getAlignedMountainIndexForStar(0)}
+                  onChange={(e) => alignPhucToMountainIndex(Number(e.target.value))}
+                  className="bg-white border border-amber-300 rounded-md px-1.5 py-1 text-[11px] font-black text-amber-950 outline-none focus:ring-2 focus:ring-amber-400 cursor-pointer disabled:opacity-50"
+                  aria-label="Chọn sơn đặt sao Phúc"
+                >
+                  {MOUNTAINS_24.map((m, idx) => (
+                    <option key={m.name} value={idx}>
+                      {m.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <button
+                type="button"
+                disabled={isLocked}
+                onClick={() => stepActivePhucDucRing(15)}
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white hover:bg-amber-100 active:scale-95 text-amber-900 text-[11px] font-bold border border-amber-200/80 transition-all cursor-pointer disabled:opacity-50"
+                title="Xoay Vòng Phúc Đức cùng chiều kim đồng hồ 1 sơn (+15°)"
+              >
+                <span>+1 sơn</span>
+                <RotateCw className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            {((activePDLayer === 1 && hasManuallyRotatedPhucDuc) ||
+              (activePDLayer === 2 && hasManuallyRotatedPhucDuc2)) && (
+              <button
+                type="button"
+                disabled={isLocked}
+                onClick={() => {
+                  if (activePDLayer === 1) {
+                    setHasManuallyRotatedPhucDuc(false);
+                  } else {
+                    setHasManuallyRotatedPhucDuc2(false);
+                  }
+                }}
+                className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold transition-all cursor-pointer disabled:opacity-50"
+                title="Tự động căn lại Vòng Phúc Đức theo Hướng hiện tại"
+              >
+                Tự động
+              </button>
+            )}
+          </div>
         </div>
       )}
 
@@ -1950,7 +2098,7 @@ export function Compass24({
           style={{ 
             transform: `rotate(${rotation}deg)`,
             clipPath: "circle(50% at 50% 50%)",
-            touchAction: (isDragging || isDraggingPhucDuc || isDraggingPhucDuc2) ? "none" : "pan-y"
+            touchAction: (isLocked || activeCompassIndex === 2) ? "pan-y" : "none"
           }}
           onMouseDown={handlePointerDown}
           onTouchStart={handlePointerDown}
@@ -2095,7 +2243,6 @@ export function Compass24({
               ? i === selectedStarIndex 
               : i === getPointerStarIndex();
             
-            const isDualMode = true;
             const currentRotation = (activeCompassIndex === 1 && activePDLayer === 1) ? phucDucRotation : phucDucRotation2;
             const topPos = hideOuterRing ? "7.5%" : "12%";
             const heightVal = hideOuterRing ? "42.5%" : "38%";
@@ -2104,17 +2251,18 @@ export function Compass24({
             return (
               <div
                 key={`pd-${i}`}
-                className="absolute left-1/2 w-0 origin-bottom z-10"
+                className={`absolute left-1/2 w-0 origin-bottom z-[60] ${(!isDraggingPhucDuc && !isDraggingPhucDuc2) ? 'transition-transform duration-150 ease-out' : ''}`}
                 style={{ top: topPos, height: heightVal, transform: `rotate(${angle + currentRotation}deg)` }}
               >
                 {/* Separator lines */}
-                <div className="absolute left-0 top-0 w-[1px] h-full origin-bottom" style={{ transform: `rotate(7.5deg)` }}>
+                <div className="absolute left-0 top-0 w-[1px] h-full origin-bottom pointer-events-none" style={{ transform: `rotate(7.5deg)` }}>
                   <div className="w-full bg-amber-400/40" style={{ height: radiusPercent }}></div>
                 </div>
                 
-                {/* Star Content */}
+                {/* Star Content - generous grab hitbox so touching any Phuc Duc star always rotates the Phuc Duc ring */}
                 <div 
-                  className="absolute left-1/2 -translate-x-1/2 top-0 flex flex-col items-center justify-start h-[28%] w-[32px] cursor-pointer"
+                  data-phuc-duc-ring="true"
+                  className="absolute left-1/2 -translate-x-1/2 top-0 flex flex-col items-center justify-start h-[24%] w-[44px] cursor-grab active:cursor-grabbing touch-none"
                   style={{ paddingTop: '3px' }}
                   onClick={(e) => handleStarClick(e, i)}
                 >
@@ -2183,7 +2331,7 @@ export function Compass24({
                 </div>
                 
                 <div 
-                  className="absolute left-1/2 -translate-x-1/2 top-0 flex flex-col items-center justify-start pt-[1px] md:pt-[2px] h-full w-[36px] cursor-pointer rounded transition-all hover:bg-amber-50/20 pointer-events-auto"
+                  className={`absolute left-1/2 -translate-x-1/2 top-0 flex flex-col items-center justify-start pt-[1px] md:pt-[2px] ${isPD2Mode ? 'h-[48%]' : 'h-full'} w-[36px] cursor-pointer rounded transition-all hover:bg-amber-50/20 pointer-events-auto`}
                   onClick={(e) => handleMountainClick(e, i)}
                 >
                   {/* Incorrect Number Badge on Outer Ring */}
