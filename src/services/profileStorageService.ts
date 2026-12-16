@@ -9,6 +9,7 @@ export interface BaziProfile {
   month: number | string;
   day: number | string;
   hour: number | string;
+  minute?: number | string;
   gender: "male" | "female";
   isLunar: boolean;
   createdAt: number;

@@ -51,6 +51,7 @@ export const translations = {
     'form.month': 'Tháng',
     'form.day': 'Ngày',
     'form.hour': 'Giờ',
+    'form.minute': 'Phút',
     'form.saveProfile': 'Lưu hồ sơ',
     'form.delete': 'Xóa',
 
@@ -181,6 +182,7 @@ export const translations = {
     'form.month': 'Month',
     'form.day': 'Day',
     'form.hour': 'Hour',
+    'form.minute': 'Minute',
     'form.saveProfile': 'Save Profile',
     'form.delete': 'Delete',
 

@@ -3627,7 +3627,8 @@ function AppContent() {
               year: p.year,
               month: p.month,
               day: p.day,
-              hour: p.hour || 0,
+              hour: p.hour ?? 0,
+              minute: p.minute ?? 0,
               gender: p.gender === "female" ? "female" : "male",
             });
             setDate({
@@ -3635,7 +3636,8 @@ function AppContent() {
               year: p.year,
               month: p.month,
               day: p.day,
-              hour: p.hour || 0,
+              hour: p.hour ?? 0,
+              minute: p.minute ?? 0,
             });
             setGender(p.gender === "female" ? "female" : "male");
             setIsLunarInput(!!p.isLunar);
@@ -3678,6 +3680,7 @@ function AppContent() {
       month: date.month,
       day: date.day,
       hour: date.hour,
+      minute: date.minute === "" || date.minute == null ? 0 : date.minute,
       gender: gender,
       isLunar: isLunarInput,
       createdAt: Date.now(),
@@ -3714,6 +3717,7 @@ function AppContent() {
     month: number | string;
     day: number | string;
     hour: number | string;
+    minute?: number | string;
     gender: "male" | "female";
     isLunar: boolean;
   }) => {
@@ -3727,12 +3731,14 @@ function AppContent() {
 
   const loadProfile = (profile: any) => {
     const isProfileFemale = profile.gender === "female" || profile.gender === "F";
+    const profileMinute = profile.minute ?? 0;
     const updatedForm = {
       name: profile.name,
       year: profile.year,
       month: profile.month,
       day: profile.day,
       hour: profile.hour,
+      minute: profileMinute,
       gender: (isProfileFemale ? "female" : "male") as "male" | "female",
     };
     setTuTruForm(updatedForm);
@@ -3742,6 +3748,7 @@ function AppContent() {
       month: profile.month,
       day: profile.day,
       hour: profile.hour,
+      minute: profileMinute,
     });
     setGender(isProfileFemale ? "female" : "male");
     setIsLunarInput(!!profile.isLunar);
@@ -3755,7 +3762,7 @@ function AppContent() {
       month: profile.month,
       day: profile.day,
       hour: profile.hour,
-      minute: 0,
+      minute: profileMinute,
     });
 
     if (isProfileFemale) {
@@ -3784,6 +3791,7 @@ function AppContent() {
       month: profile.month,
       day: profile.day,
       hour: profile.hour,
+      minute: profileMinute,
       gender: isProfileFemale ? "female" : "male",
       isLunar: !!profile.isLunar,
     });
@@ -3838,6 +3846,7 @@ function AppContent() {
     month: number | string;
     day: number | string;
     hour: number | string;
+    minute: number | string;
     gender: "male" | "female";
   }>({
     name: "",
@@ -3845,6 +3854,7 @@ function AppContent() {
     month: "",
     day: "",
     hour: "",
+    minute: "",
     gender: "male",
   });
   const [tuTruChartGenerated, setTuTruChartGenerated] = useState(false);
@@ -3853,16 +3863,18 @@ function AppContent() {
     const { name, value } = e.target;
     setTuTruForm((prev) => ({
       ...prev,
-      [name]: name === "name" ? value : value === "" ? "" : parseInt(value),
+      [name]: name === "name" ? value : value === "" ? "" : parseInt(value, 10),
     }));
   };
 
   const handleGenerateTuTru = () => {
+    const resolvedMinute = tuTruForm.minute === "" ? 0 : tuTruForm.minute;
     const isChartChanged =
       String(date.year) !== String(tuTruForm.year) ||
       String(date.month) !== String(tuTruForm.month) ||
       String(date.day) !== String(tuTruForm.day) ||
       String(date.hour) !== String(tuTruForm.hour) ||
+      String(date.minute ?? 0) !== String(resolvedMinute) ||
       gender !== tuTruForm.gender;
 
     setDate({
@@ -3871,6 +3883,7 @@ function AppContent() {
       month: tuTruForm.month,
       day: tuTruForm.day,
       hour: tuTruForm.hour,
+      minute: resolvedMinute,
     });
     setGender(tuTruForm.gender);
     setTuTruChartGenerated(true);
@@ -3887,6 +3900,7 @@ function AppContent() {
       month: tuTruForm.month || prev.month,
       day: tuTruForm.day || prev.day,
       hour: tuTruForm.hour !== "" ? tuTruForm.hour : prev.hour,
+      minute: resolvedMinute,
     }));
 
     if (tuTruForm.gender === "female") {
@@ -3913,6 +3927,7 @@ function AppContent() {
       month: tuTruForm.month,
       day: tuTruForm.day,
       hour: tuTruForm.hour,
+      minute: resolvedMinute,
       gender: tuTruForm.gender,
       isLunar: isLunarInput,
     });
@@ -3924,6 +3939,7 @@ function AppContent() {
     month: number | string;
     day: number | string;
     hour: number | string;
+    minute: number | string;
   }>(() => {
     const now = new Date();
     return {
@@ -3932,6 +3948,7 @@ function AppContent() {
       month: now.getMonth() + 1,
       day: now.getDate(),
       hour: now.getHours(),
+      minute: now.getMinutes(),
     };
   });
 
@@ -4217,6 +4234,7 @@ function AppContent() {
       const month = Number(date.month);
       const day = Number(date.day);
       const hour = Number(date.hour);
+      const minute = date.minute === "" || date.minute == null ? 0 : Number(date.minute);
 
       if (
         !year ||
@@ -4229,7 +4247,10 @@ function AppContent() {
         day > 31 ||
         isNaN(hour) ||
         hour < 0 ||
-        hour > 23
+        hour > 23 ||
+        isNaN(minute) ||
+        minute < 0 ||
+        minute > 59
       ) {
         return;
       }
@@ -4239,7 +4260,7 @@ function AppContent() {
         const lunarDate = Lunar.fromYmd(year, month, day);
         solarDate = lunarDate.getSolar();
       } else {
-        solarDate = Solar.fromYmdHms(year, month, day, hour, 0, 0);
+        solarDate = Solar.fromYmdHms(year, month, day, hour, minute, 0);
       }
 
       const info = calculateLunarInfo(
@@ -4247,7 +4268,7 @@ function AppContent() {
         solarDate.getMonth(),
         solarDate.getDay(),
         hour,
-        0,
+        minute,
         gender,
       );
       if (info) {
@@ -5226,7 +5247,7 @@ BẮT BUỘC SỬ DỤNG Markdown Headers (###) cho các phần sau:
         baziPersonHeader = `
 [HỒ SƠ LÁ SỐ BÁT TỰ ĐẦY ĐỦ CỦA ĐƯƠNG SỐ — TRƯỜNG PHÁI: ${isManhPhai ? "MANH PHÁI CHÍNH TÔNG" : "TỬ BÌNH CHÍNH TÔNG"}]:
 - Họ và tên: ${personName} | GIỚI TÍNH: ${genderLabel}
-${tuTruForm.day ? `- Sinh (Dương lịch): ${tuTruForm.day}/${tuTruForm.month}/${tuTruForm.year} - ${tuTruForm.hour} giờ` : ""}
+${tuTruForm.day ? `- Sinh (Dương lịch): ${tuTruForm.day}/${tuTruForm.month}/${tuTruForm.year} - ${String(tuTruForm.hour === "" ? 0 : tuTruForm.hour).padStart(2, "0")}:${String(tuTruForm.minute === "" ? 0 : tuTruForm.minute).padStart(2, "0")}` : ""}
 ${lunar ? `- Sinh (Âm lịch): Ngày ${lunar.getDay()}/${Math.abs(lunar.getMonth())}/${lunar.getYear()} (Tiết khí: ${JIE_QI_MAP[lunar.getJieQi()] || lunar.getJieQi() || "Không rõ"})` : ""}
 - **CHI TIẾT 4 TRỤ (KÈM TÀNG CAN, THẬP THẦN, TRƯỜNG SINH, NẠP ÂM & THẦN SÁT)**:
 ${natalPillarDetailsStr}
@@ -6970,7 +6991,7 @@ Yêu cầu: Viết CHỈ 2 CÂU. Câu 1: Ý nghĩa quẻ. Câu 2: Lời khuyên/
         className={`${activeTab === "tuTru" ? "flex" : "hidden"} flex-1 p-2 sm:p-3 max-w-6xl mx-auto w-full bg-[#FDFBF7] text-slate-900 overflow-auto flex-col pb-6`}
       >
         {/* Local TuTru Form */}
-        <div className="bg-[#EFECE5] rounded-[16px] p-2 sm:p-3 mb-4 shadow-sm w-full max-w-[400px] mx-auto border border-[#E0DED5]">
+        <div className="bg-[#EFECE5] rounded-[16px] p-2 sm:p-3 mb-4 shadow-sm w-full max-w-[440px] mx-auto border border-[#E0DED5]">
           <div className="flex flex-col gap-2">
              
              <input name="name" placeholder={t("form.name", "Họ tên")} value={tuTruForm.name} onChange={handleTuTruFormChange} aria-label={t("form.name", "Họ tên")} className="w-full px-3 py-2.5 rounded-[12px] border-none shadow-[inset_0_0_0_1px_rgba(0,0,0,0.06)] bg-white text-sm font-bold text-slate-800 outline-none focus:ring-2 focus:ring-blue-500/20" />
@@ -6989,19 +7010,23 @@ Yêu cầu: Viết CHỈ 2 CÂU. Câu 1: Ý nghĩa quẻ. Câu 2: Lời khuyên/
              <div className="flex gap-1.5 w-full">
                <div className="flex-1 flex flex-col relative">
                  <span className="absolute top-1 left-0 right-0 text-center text-[8px] font-black text-slate-400 uppercase tracking-widest">{t("form.day", "Ngày")}</span>
-                 <input type="number" name="day" value={tuTruForm.day} onChange={handleTuTruFormChange} aria-label={t("form.day", "Ngày")} className="w-full h-11 pt-4 pb-1 rounded-[12px] shadow-[inset_0_0_0_1px_#E2E8F0] bg-white text-sm font-black text-center outline-none focus:shadow-[inset_0_0_0_1.5px_#3B82F6] px-0 transition-all flex items-center justify-center" />
+                 <input type="number" name="day" min={1} max={31} value={tuTruForm.day} onChange={handleTuTruFormChange} aria-label={t("form.day", "Ngày")} className="w-full h-11 pt-4 pb-1 rounded-[12px] shadow-[inset_0_0_0_1px_#E2E8F0] bg-white text-sm font-black text-center outline-none focus:shadow-[inset_0_0_0_1.5px_#3B82F6] px-0 transition-all flex items-center justify-center" />
                </div>
                <div className="flex-1 flex flex-col relative">
                  <span className="absolute top-1 left-0 right-0 text-center text-[8px] font-black text-slate-400 uppercase tracking-widest">{t("form.month", "Tháng")}</span>
-                 <input type="number" name="month" value={tuTruForm.month} onChange={handleTuTruFormChange} aria-label={t("form.month", "Tháng")} className="w-full h-11 pt-4 pb-1 rounded-[12px] shadow-[inset_0_0_0_1px_#E2E8F0] bg-white text-sm font-black text-center outline-none focus:shadow-[inset_0_0_0_1.5px_#3B82F6] px-0 transition-all flex items-center justify-center" />
+                 <input type="number" name="month" min={1} max={12} value={tuTruForm.month} onChange={handleTuTruFormChange} aria-label={t("form.month", "Tháng")} className="w-full h-11 pt-4 pb-1 rounded-[12px] shadow-[inset_0_0_0_1px_#E2E8F0] bg-white text-sm font-black text-center outline-none focus:shadow-[inset_0_0_0_1.5px_#3B82F6] px-0 transition-all flex items-center justify-center" />
                </div>
-               <div className="flex-[1.2] flex flex-col relative">
+               <div className="flex-[1.35] flex flex-col relative">
                  <span className="absolute top-1 left-0 right-0 text-center text-[8px] font-black text-slate-400 uppercase tracking-widest">{t("form.year", "Năm")}</span>
                  <input type="number" name="year" value={tuTruForm.year} onChange={handleTuTruFormChange} aria-label={t("form.year", "Năm")} className="w-full h-11 pt-4 pb-1 rounded-[12px] shadow-[inset_0_0_0_1px_#E2E8F0] bg-white text-sm font-black text-center outline-none focus:shadow-[inset_0_0_0_1.5px_#3B82F6] px-0 transition-all flex items-center justify-center" />
                </div>
                <div className="flex-1 flex flex-col relative">
-                 <span className="absolute top-1 left-0 right-0 text-center text-[8px] font-black text-amber-500 uppercase tracking-widest">{t("form.hour", "Giờ")}</span>
-                 <input type="number" name="hour" value={tuTruForm.hour} onChange={handleTuTruFormChange} aria-label={t("form.hour", "Giờ")} className="w-full h-11 pt-4 pb-1 rounded-[12px] shadow-[inset_0_0_0_1px_#FDE68A] bg-[#FFFBEB] text-amber-600 text-sm font-black text-center outline-none focus:shadow-[inset_0_0_0_1.5px_#F59E0B] px-0 transition-all flex items-center justify-center" />
+                 <span className="absolute top-1 left-0 right-0 text-center text-[8px] font-black text-amber-600 uppercase tracking-widest">{t("form.hour", "Giờ")}</span>
+                 <input type="number" name="hour" min={0} max={23} placeholder="00" value={tuTruForm.hour} onChange={handleTuTruFormChange} aria-label={t("form.hour", "Giờ")} className="w-full h-11 pt-4 pb-1 rounded-[12px] shadow-[inset_0_0_0_1px_#FDE68A] bg-[#FFFBEB] text-amber-700 placeholder:text-amber-300 text-sm font-black text-center outline-none focus:shadow-[inset_0_0_0_1.5px_#F59E0B] px-0 transition-all flex items-center justify-center" />
+               </div>
+               <div className="flex-1 flex flex-col relative">
+                 <span className="absolute top-1 left-0 right-0 text-center text-[8px] font-black text-amber-600 uppercase tracking-widest">{t("form.minute", "Phút")}</span>
+                 <input type="number" name="minute" min={0} max={59} placeholder="00" value={tuTruForm.minute} onChange={handleTuTruFormChange} aria-label={t("form.minute", "Phút")} className="w-full h-11 pt-4 pb-1 rounded-[12px] shadow-[inset_0_0_0_1px_#FDE68A] bg-[#FFFBEB] text-amber-700 placeholder:text-amber-300 text-sm font-black text-center outline-none focus:shadow-[inset_0_0_0_1.5px_#F59E0B] px-0 transition-all flex items-center justify-center" />
                </div>
              </div>
 
@@ -7041,6 +7066,7 @@ Yêu cầu: Viết CHỈ 2 CÂU. Câu 1: Ý nghĩa quẻ. Câu 2: Lời khuyên/
             const month = Number(date.month);
             const day = Number(date.day);
             const hour = Number(date.hour);
+            const minute = Number(date.minute || 0);
 
             const lunar = lunarInfo.lunar;
             if (!lunar) return null;
@@ -7148,7 +7174,8 @@ Yêu cầu: Viết CHỈ 2 CÂU. Câu 1: Ý nghĩa quẻ. Câu 2: Lời khuyên/
                         Dương / Âm lịch (GMT+7):
                       </span>
                       <span className="font-bold text-slate-800">
-                        {day}/{month}/{year} - {lunar.getDay()}/
+                        {day}/{month}/{year} ({String(hour).padStart(2, "0")}:
+                        {String(minute).padStart(2, "0")}) - {lunar.getDay()}/
                         {Math.abs(lunar.getMonth())}/{lunar.getYear()} -{" "}
                         {JIE_QI_MAP[lunar.getJieQi()] || ""}
                       </span>
@@ -7225,7 +7252,7 @@ Yêu cầu: Viết CHỈ 2 CÂU. Câu 1: Ý nghĩa quẻ. Câu 2: Lời khuyên/
                             {day}
                           </td>
                           <td className="p-1 sm:p-2 font-mono text-slate-500 font-bold text-[9px] sm:text-[11px]">
-                            {hour}:00
+                            {String(hour).padStart(2, "0")}:{String(minute).padStart(2, "0")}
                           </td>
                         </tr>
                         {/* CHỦ TÌNH */}
