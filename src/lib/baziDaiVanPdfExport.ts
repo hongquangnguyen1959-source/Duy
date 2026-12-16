@@ -335,6 +335,14 @@ function measureDvItems(
     bold: false,
     marginTop: 2,
   });
+  if (block.startDateFormatted) {
+    addItem(`Khởi: ${block.startDateFormatted}`, {
+      fontSize: 10.5,
+      color: '#047857',
+      bold: true,
+      marginTop: 1.5,
+    });
+  }
 
   if (showFourLayers) {
     if (block.internalState.shortLabel) {

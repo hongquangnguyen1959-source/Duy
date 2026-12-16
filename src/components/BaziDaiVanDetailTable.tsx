@@ -640,9 +640,14 @@ export const BaziDaiVanDetailTable: React.FC<BaziDaiVanDetailTableProps> = ({
                               <div className="font-bold text-slate-900 text-[11px] leading-snug">
                                 {block.thapThan}
                               </div>
-                              <div className="text-[10px] font-mono tabular-nums text-slate-500 mt-0.5 mb-1">
+                              <div className="text-[10px] font-mono tabular-nums text-slate-500 mt-0.5">
                                 {block.startAge}-{block.endAge}t ({block.startYear}-{block.endYear})
                               </div>
+                              {block.startDateFormatted && (
+                                <div className="text-[9.5px] font-mono font-bold tabular-nums text-emerald-700 mb-1">
+                                  Khởi: {block.startDateFormatted}
+                                </div>
+                              )}
 
                               {showFourLayers && (
                                 <div className="mb-1.5 space-y-0.5 border-y border-slate-200 py-1">

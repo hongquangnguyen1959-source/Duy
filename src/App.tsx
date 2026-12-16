@@ -4774,7 +4774,7 @@ QUY TẮC:
 
           return {
             index: i + 1,
-            label: `Đại vận thứ ${i + 1} - Can Chi: ${g} ${z} (Can: ${ttCan}, Chi bản khí: ${ttZhi}, Nhật chủ tại ${tsStage}) (Từ năm ${startYearLabel} đến năm ${endYearLabel}, từ ${startAgeLabel} đến ${endAgeLabel} tuổi mụ)${currentLabel}${badgeSuffix}`
+            label: `Đại vận thứ ${i + 1} - Can Chi: ${g} ${z} (Can: ${ttCan}, Chi bản khí: ${ttZhi}, Nhật chủ tại ${tsStage}) (Khởi từ ngày ${dy.startDateFormatted}, từ năm ${startYearLabel} đến năm ${endYearLabel}, từ ${startAgeLabel} đến ${endAgeLabel} tuổi mụ)${currentLabel}${badgeSuffix}`
           };
         });
 
@@ -7059,8 +7059,9 @@ Yêu cầu: Viết CHỈ 2 CÂU. Câu 1: Ý nghĩa quẻ. Câu 2: Lời khuyên/
             const sYearOffset = daiVanInfo.offsetYears;
             const sMonthOffset = daiVanInfo.offsetMonths;
             const sDayOffset = daiVanInfo.offsetDays;
-            const roundedStartOffsetYears = daiVanInfo.roundedStartOffsetYears;
             const startYear = daiVanInfo.startYear;
+            const startMonthPadded = String(daiVanInfo.startMonth).padStart(2, "0");
+            const startDayPadded = String(daiVanInfo.startDay).padStart(2, "0");
             const giaoVanDateFormatted = daiVanInfo.giaoVanDateFormatted;
             const startYearLastDigit = daiVanInfo.startYearLastDigit;
             const startAgeLabelLunar = daiVanInfo.startAge;
@@ -7418,20 +7419,19 @@ Yêu cầu: Viết CHỈ 2 CÂU. Câu 1: Ý nghĩa quẻ. Câu 2: Lời khuyên/
                         Khởi vận sau sinh{" "}
                         <span className="text-amber-400 font-black">
                           {sYearOffset} năm {sMonthOffset} tháng {sDayOffset} ngày
-                        </span>{" "}
-                        (làm tròn{" "}
-                        <span className="text-amber-300 font-black">
-                          {roundedStartOffsetYears} năm
                         </span>
-                        )
-                        {" — Vào ĐV1 năm "}
+                        {" — Giao vận chính xác vào ngày "}
                         <span className="text-emerald-400 font-black">
-                          {startYear}
+                          {giaoVanDateFormatted}
                         </span>{" "}
                         <span className="text-slate-300">
                           ({startAgeLabelLunar} tuổi mụ · các năm có đuôi số{" "}
                           <span className="text-amber-300 font-black">
                             {startYearLastDigit}
+                          </span>{" "}
+                          vào ngày{" "}
+                          <span className="text-emerald-300 font-black">
+                            {startDayPadded}/{startMonthPadded}
                           </span>
                           )
                         </span>
@@ -7446,8 +7446,7 @@ Yêu cầu: Viết CHỈ 2 CÂU. Câu 1: Ý nghĩa quẻ. Câu 2: Lời khuyên/
                         {jieQiDateVn.year}{" "}
                         {String(jieQiDateVn.hour).padStart(2, "0")}:
                         {String(jieQiDateVn.minute).padStart(2, "0")} VN · cách{" "}
-                        {diffDaysVal} ngày {diffHoursVal}h {diffMinsVal}p · lịch dương{" "}
-                        {giaoVanDateFormatted})
+                        {diffDaysVal} ngày {diffHoursVal}h {diffMinsVal}p)
                       </span>
                     </div>
                     <div className="flex items-center gap-2 self-end lg:self-auto">
@@ -7568,7 +7567,8 @@ Yêu cầu: Viết CHỈ 2 CÂU. Câu 1: Ý nghĩa quẻ. Câu 2: Lời khuyên/
                         return (
                           <div
                             key={i}
-                            className={`flex flex-col items-center justify-between border-r border-slate-200 min-w-[52px] sm:min-w-[60px] md:min-w-[68px] lg:min-w-[76px] flex-1 shrink-0 py-1.5 sm:py-3 transition-all ${
+                            title={`Đại vận ${i + 1} (${g} ${z}): Khởi từ ngày ${dy.startDateFormatted} (${startAgeLabel}-${endAgeLabel} tuổi mụ)`}
+                            className={`flex flex-col items-center justify-between border-r border-slate-200 min-w-[60px] sm:min-w-[68px] md:min-w-[76px] lg:min-w-[84px] flex-1 shrink-0 py-1.5 sm:py-3 transition-all ${
                               bgClass ||
                               (isCurrentLuck ? "bg-blue-50" : "bg-white")
                             } ${isCurrentLuck ? "ring-2 ring-inset ring-blue-400/30" : ""}`}
@@ -7602,8 +7602,8 @@ Yêu cầu: Viết CHỈ 2 CÂU. Câu 1: Ý nghĩa quẻ. Câu 2: Lời khuyên/
                               <div className="text-[10px] sm:text-xs font-black text-slate-800 whitespace-nowrap">
                                 {startAgeLabel}-{endAgeLabel}t
                               </div>
-                              <div className="text-[8px] sm:text-[9px] font-mono font-bold text-slate-400 mt-0.5 whitespace-nowrap">
-                                {startYearLabel}-{String(dy.endYear).slice(-2)}
+                              <div className="text-[7.5px] sm:text-[8.5px] font-mono font-bold text-emerald-700 mt-0.5 whitespace-nowrap">
+                                {dy.startDateFormatted}
                               </div>
                             </div>
 
@@ -8236,6 +8236,7 @@ Yêu cầu: Viết CHỈ 2 CÂU. Câu 1: Ý nghĩa quẻ. Câu 2: Lời khuyên/
                     zhi: dy.zhi,
                     startYear: dy.startYear,
                     startAge: dy.startAge,
+                    startDateFormatted: dy.startDateFormatted,
                   }))}
                   xiaoYunMap={shiftedXiaoYunMap}
                   selectedYear={selectedLiuNian}

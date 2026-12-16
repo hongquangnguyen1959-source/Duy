@@ -8,6 +8,7 @@ export interface DaYunInputItem {
   zhi: string;
   startYear: number;
   startAge: number;
+  startDateFormatted?: string;
 }
 
 export interface XiaoYunEntry {
@@ -106,6 +107,7 @@ export interface DaiVanBlock {
   endYear: number;
   startAge: number;
   endAge: number;
+  startDateFormatted?: string;
   shenSha: string[];
   phucNgamPillars: string[];
   tkdxPillars: string[];
@@ -1403,6 +1405,7 @@ export function buildBaziDaiVanDetailTable(params: {
     zhi: string;
     startYear: number;
     endYear: number;
+    startDateFormatted?: string;
   }[] = [];
 
   if (startYear > birthYear && normalizedPillars[1]) {
@@ -1424,6 +1427,7 @@ export function buildBaziDaiVanDetailTable(params: {
       zhi: normalizeZhi(dy.zhi),
       startYear: bStart,
       endYear: bStart + 9,
+      startDateFormatted: dy.startDateFormatted,
     });
   });
 
@@ -1626,6 +1630,7 @@ export function buildBaziDaiVanDetailTable(params: {
       endYear: spec.endYear,
       startAge: spec.startYear - birthYear + 1,
       endAge: spec.endYear - birthYear + 1,
+      startDateFormatted: spec.startDateFormatted,
       shenSha,
       phucNgamPillars,
       tkdxPillars,

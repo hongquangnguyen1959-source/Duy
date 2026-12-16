@@ -32,6 +32,9 @@ export interface BaziDaiVanItem {
   zhi: string; // Chi tiếng Việt (Tý..Hợi)
   canChi: string; // Ví dụ: "Nhâm Dần"
   startYear: number;
+  startMonth: number;
+  startDay: number;
+  startDateFormatted: string; // DD/MM/YYYY
   endYear: number;
   startAge: number; // Tuổi mụ chuẩn theo Năm Bát Tự (= startYear - baziBirthYear + 1)
   endAge: number;
@@ -59,17 +62,16 @@ export interface BaziDaiVanStartInfo {
   offsetYears: number;
   offsetMonths: number;
   offsetDays: number;
-  roundedStartOffsetYears: number; // Số năm khởi vận làm tròn (theo mốc >= 6 tháng làm tròn lên)
-  firstGiaoVanDate: Date; // Ngày giao vận lịch dương tham khảo (cộng đủ năm-tháng-ngày)
+  firstGiaoVanDate: Date; // Ngày giao vận lịch dương chính xác (cộng trực tiếp năm-tháng-ngày)
   giaoVanDateFormatted: string; // DD/MM/YYYY
   startYearLastDigit: number; // Đuôi năm bắt đầu các Đại Vận (0..9)
-  startYear: number; // Năm Dương lịch bắt đầu Đại Vận 1 (= baziBirthYear + roundedStartOffsetYears)
+  startYear: number; // Năm Dương lịch bắt đầu Đại Vận 1 (= firstGiaoVanDate.getFullYear())
   startMonth: number;
   startDay: number;
   baziBirthYear: number; // Năm Bát Tự (theo ranh giới giờ Lập Xuân)
   birthYear: number; // Alias đồng bộ của baziBirthYear
   startAge: number; // Tuổi mụ vào Đại Vận 1 (= startYear - baziBirthYear + 1)
-  daYunList: BaziDaiVanItem[]; // Đủ 10 Đại Vận chuẩn xác
+  daYunList: BaziDaiVanItem[]; // Đủ 10 Đại Vận chuẩn xác kèm ngày/tháng/năm giao vận
 }
 
 interface JieCandidate {
@@ -331,16 +333,15 @@ export function calculateBaziDaiVanStart(
   const { offsetYears, offsetMonths, offsetDays } =
     convertDiffMinutesToBaziOffset(totalDiffMinutes);
 
-  // Làm tròn số năm khởi vận theo mốc 6 tháng (>= 6 tháng làm tròn lên +1 năm, < 6 tháng giữ nguyên)
-  const roundedStartOffsetYears = offsetYears + (offsetMonths >= 6 ? 1 : 0);
-
-  // Vẫn tính ngày giao vận lịch dương tham khảo (cộng đủ năm-tháng-ngày có clamp cuối tháng)
+  // Cộng trực tiếp (offsetYears, offsetMonths, offsetDays) theo lịch dương vào ngày sinh gốc (có clamp ngày cuối tháng)
   const exactGiaoVan = addBaziOffsetSafe(birth, offsetYears, offsetMonths, offsetDays);
   const firstGiaoVanDate = exactGiaoVan.date;
-  const giaoVanDateFormatted = `${String(exactGiaoVan.day).padStart(2, '0')}/${String(exactGiaoVan.month).padStart(2, '0')}/${exactGiaoVan.year}`;
+  const firstStartYear = exactGiaoVan.year;
+  const firstStartMonth = exactGiaoVan.month;
+  const firstStartDay = exactGiaoVan.day;
+  const giaoVanDateFormatted = `${String(firstStartDay).padStart(2, '0')}/${String(firstStartMonth).padStart(2, '0')}/${firstStartYear}`;
 
   const baziBirthYear = ym.baziBirthYear;
-  const firstStartYear = baziBirthYear + roundedStartOffsetYears;
   const startAge = firstStartYear - baziBirthYear + 1;
   const startYearLastDigit = ((firstStartYear % 10) + 10) % 10;
 
@@ -353,6 +354,10 @@ export function calculateBaziDaiVanStart(
     const gan = VI_GANS[gIdx];
     const zhi = VI_ZHIS[zIdx];
     const sy = firstStartYear + i * 10;
+    // Clamp ngày (tránh lỗi 29/02 ở năm không nhuận)
+    const maxDayInMonth = new Date(Date.UTC(sy, firstStartMonth, 0)).getUTCDate();
+    const sd = Math.min(firstStartDay, maxDayInMonth);
+    const startDateFormatted = `${String(sd).padStart(2, '0')}/${String(firstStartMonth).padStart(2, '0')}/${sy}`;
     const sa = sy - baziBirthYear + 1;
     daYunList.push({
       index: i + 1,
@@ -360,6 +365,9 @@ export function calculateBaziDaiVanStart(
       zhi,
       canChi: `${gan} ${zhi}`,
       startYear: sy,
+      startMonth: firstStartMonth,
+      startDay: sd,
+      startDateFormatted,
       endYear: sy + 9,
       startAge: sa,
       endAge: sa + 9,
@@ -388,13 +396,12 @@ export function calculateBaziDaiVanStart(
     offsetYears,
     offsetMonths,
     offsetDays,
-    roundedStartOffsetYears,
     firstGiaoVanDate,
     giaoVanDateFormatted,
     startYearLastDigit,
     startYear: firstStartYear,
-    startMonth: exactGiaoVan.month,
-    startDay: exactGiaoVan.day,
+    startMonth: firstStartMonth,
+    startDay: firstStartDay,
     baziBirthYear,
     birthYear: baziBirthYear,
     startAge,
