@@ -625,7 +625,7 @@ export const BaziDaiVanDetailTable: React.FC<BaziDaiVanDetailTableProps> = ({
                           className={`border-b border-slate-300 transition-colors cursor-pointer ${
                             isBlockTop ? 'border-t-2 border-t-slate-800' : ''
                           } ${isSelected ? 'ring-2 ring-inset ring-amber-500/70' : ''}`}
-                          title={`Năm ${row.year} (${row.lnCanChi} — ${row.age} tuổi) · Tiểu vận: ${row.tvCanChi}`}
+                          title={`Năm ${row.year} (${row.lnCanChi} — ${row.age} tuổi mụ) · Tiểu vận: ${row.tvCanChi}`}
                         >
                           {/* Cột 1: Đại Vận (gộp rowSpan) */}
                           {isBlockTop && (

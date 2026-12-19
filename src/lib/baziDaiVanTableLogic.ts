@@ -1402,17 +1402,12 @@ export function buildBaziDaiVanDetailTable(params: {
   const natalWarnings = buildNatalWarnings(natalGans, natalZhis);
 
   // 3. Xây dựng các Khối Đại Vận (Tiền Đại Vận nếu startYear > birthYear + 10 Đại Vận)
-  const firstDyStartAge = daYunList[0]?.startAge;
-  const ageShift =
-    firstDyStartAge !== undefined ? firstDyStartAge - startYear : -birthYear;
-
   const rawBlockSpecs: {
     isPreDaiVan: boolean;
     gan: string;
     zhi: string;
     startYear: number;
     endYear: number;
-    startAgeOverride?: number;
     startDateFormatted?: string;
   }[] = [];
 
@@ -1435,7 +1430,6 @@ export function buildBaziDaiVanDetailTable(params: {
       zhi: normalizeZhi(dy.zhi),
       startYear: bStart,
       endYear: bStart + 9,
-      startAgeOverride: dy.startAge,
       startDateFormatted: dy.startDateFormatted,
     });
   });
@@ -1472,7 +1466,7 @@ export function buildBaziDaiVanDetailTable(params: {
 
     const rows: DaiVanYearRow[] = [];
     for (let y = spec.startYear; y <= spec.endYear; y++) {
-      const age = Math.max(0, y + ageShift);
+      const age = y - birthYear + 1;
       const isFirstOfBlock = y === spec.startYear;
       const ln = getYearCanChi(y);
       const lnG = getGanIdx(ln.gan);
@@ -1637,11 +1631,8 @@ export function buildBaziDaiVanDetailTable(params: {
       thapThan,
       startYear: spec.startYear,
       endYear: spec.endYear,
-      startAge: spec.startAgeOverride ?? Math.max(0, spec.startYear + ageShift),
-      endAge:
-        spec.startAgeOverride !== undefined
-          ? spec.startAgeOverride + 9
-          : Math.max(0, spec.endYear + ageShift),
+      startAge: spec.startYear - birthYear + 1,
+      endAge: spec.endYear - birthYear + 1,
       startDateFormatted: spec.startDateFormatted,
       shenSha,
       phucNgamPillars,

@@ -36,7 +36,7 @@ export interface BaziDaiVanItem {
   startDay: number;
   startDateFormatted: string; // DD/MM/YYYY
   endYear: number;
-  startAge: number; // Tuổi khởi vận (tuổi thực làm tròn lên từ khoảng thời gian sau sinh)
+  startAge: number; // Tuổi mụ chuẩn theo Năm Bát Tự (= startYear - baziBirthYear + 1)
   endAge: number;
 }
 
@@ -70,7 +70,7 @@ export interface BaziDaiVanStartInfo {
   startDay: number;
   baziBirthYear: number; // Năm Bát Tự (theo ranh giới giờ Lập Xuân)
   birthYear: number; // Alias đồng bộ của baziBirthYear
-  startAge: number; // Tuổi khởi vận Đại Vận 1 (tuổi thực làm tròn lên từ offset năm-tháng-ngày sau sinh)
+  startAge: number; // Tuổi mụ vào Đại Vận 1 (= startYear - baziBirthYear + 1)
   daYunList: BaziDaiVanItem[]; // Đủ 10 Đại Vận chuẩn xác kèm ngày/tháng/năm giao vận
 }
 
@@ -290,7 +290,7 @@ export function getBaziYearMonthUtc7(solarBirth: any): {
  * 3. Quy đổi tỷ lệ 1:120: 4320p = 1 năm, 360p = 1 tháng, 12p = 1 ngày (Math.round + tự động cộng dồn).
  * 4. Cộng trực tiếp (offsetYears, offsetMonths, offsetDays) vào ngày sinh gốc (có clamp ngày cuối tháng)
  *    để ra firstGiaoVanDate; ĐV thứ i (i = 0..9) bắt đầu vào startYear = firstGiaoVanDate.getFullYear() + i * 10;
- *    Tuổi khởi vận = tuổi thực làm tròn lên từ khoảng thời gian sau sinh (VD: 2 năm 3 tháng 4 ngày -> 3 tuổi).
+ *    Tuổi Mụ = startYear - baziBirthYear + 1.
  */
 export function calculateBaziDaiVanStart(
   lunar: any,
@@ -342,11 +342,7 @@ export function calculateBaziDaiVanStart(
   const giaoVanDateFormatted = `${String(firstStartDay).padStart(2, '0')}/${String(firstStartMonth).padStart(2, '0')}/${firstStartYear}`;
 
   const baziBirthYear = ym.baziBirthYear;
-  // Tuổi khởi vận theo tuổi thực làm tròn lên từ thời gian sau sinh (VD: 2 năm 3 tháng 4 ngày -> khởi vận 3 tuổi)
-  const startAge = Math.max(
-    1,
-    offsetYears + (offsetMonths > 0 || offsetDays > 0 ? 1 : 0)
-  );
+  const startAge = firstStartYear - baziBirthYear + 1;
   const startYearLastDigit = ((firstStartYear % 10) + 10) % 10;
 
   // Sinh đủ 10 Đại Vận (i = 0..9) nối tiếp từ Trụ Tháng theo chiều Thuận (+1) hoặc Nghịch (-1)
@@ -362,7 +358,7 @@ export function calculateBaziDaiVanStart(
     const maxDayInMonth = new Date(Date.UTC(sy, firstStartMonth, 0)).getUTCDate();
     const sd = Math.min(firstStartDay, maxDayInMonth);
     const startDateFormatted = `${String(sd).padStart(2, '0')}/${String(firstStartMonth).padStart(2, '0')}/${sy}`;
-    const sa = startAge + i * 10;
+    const sa = sy - baziBirthYear + 1;
     daYunList.push({
       index: i + 1,
       gan,
