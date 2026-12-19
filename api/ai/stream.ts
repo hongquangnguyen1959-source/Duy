@@ -202,8 +202,16 @@ export default async function handler(req: any, res: any) {
     if (typeof res.flushHeaders === 'function') {
       res.flushHeaders();
     }
+    try {
+      res.write(': connected\n\n');
+      if (typeof (res as any).flush === 'function') {
+        (res as any).flush();
+      }
+    } catch (_) {}
 
-    req.on('close', cleanupKeepAlive);
+    // Listen on `res` rather than `req` because Node 18+/22 emits `req` close as soon as POST body finishes reading
+    res.on('close', cleanupKeepAlive);
+    res.on('finish', cleanupKeepAlive);
     keepAliveTimer = setInterval(() => {
       try {
         if (!res.writableEnded) {
@@ -212,8 +220,10 @@ export default async function handler(req: any, res: any) {
             (res as any).flush();
           }
         }
-      } catch (_) {}
-    }, 8000);
+      } catch (_) {
+        cleanupKeepAlive();
+      }
+    }, 5000);
 
     const ai = new GoogleGenAI({ 
       apiKey: cleanApiKey,

@@ -491,12 +491,15 @@ function getFullShenShaForZhi(
   };
   if (locMap[dGan] === z) pushLabel('Lộc Thần');
 
-  // 3. Dương Nhẫn (theo Nhật Can)
+  // 3. Dương Nhẫn (Ngũ Dương Can) / Âm Nhẫn (Ngũ Âm Can)
   const duongNhanMap: Record<string, string> = {
-    Giáp: 'Mão', Ất: 'Dần', Bính: 'Ngọ', Đinh: 'Tị', Mậu: 'Ngọ',
-    Kỷ: 'Tị', Canh: 'Dậu', Tân: 'Thân', Nhâm: 'Tý', Quý: 'Hợi',
+    Giáp: 'Mão', Bính: 'Ngọ', Mậu: 'Ngọ', Canh: 'Dậu', Nhâm: 'Tý',
+  };
+  const amNhanMap: Record<string, string> = {
+    Ất: 'Dần', Đinh: 'Tị', Kỷ: 'Tị', Tân: 'Thân', Quý: 'Hợi',
   };
   if (duongNhanMap[dGan] === z) pushLabel('Dương Nhẫn');
+  else if (amNhanMap[dGan] === z) pushLabel('Âm Nhẫn');
 
   // 4. Dịch Mã / Trạch Mã (tra theo Nhật Chi & Niên Chi)
   const getDichMa = (baseZ: string) => {
@@ -1399,12 +1402,17 @@ export function buildBaziDaiVanDetailTable(params: {
   const natalWarnings = buildNatalWarnings(natalGans, natalZhis);
 
   // 3. Xây dựng các Khối Đại Vận (Tiền Đại Vận nếu startYear > birthYear + 10 Đại Vận)
+  const firstDyStartAge = daYunList[0]?.startAge;
+  const ageShift =
+    firstDyStartAge !== undefined ? firstDyStartAge - startYear : -birthYear;
+
   const rawBlockSpecs: {
     isPreDaiVan: boolean;
     gan: string;
     zhi: string;
     startYear: number;
     endYear: number;
+    startAgeOverride?: number;
     startDateFormatted?: string;
   }[] = [];
 
@@ -1427,6 +1435,7 @@ export function buildBaziDaiVanDetailTable(params: {
       zhi: normalizeZhi(dy.zhi),
       startYear: bStart,
       endYear: bStart + 9,
+      startAgeOverride: dy.startAge,
       startDateFormatted: dy.startDateFormatted,
     });
   });
@@ -1463,7 +1472,7 @@ export function buildBaziDaiVanDetailTable(params: {
 
     const rows: DaiVanYearRow[] = [];
     for (let y = spec.startYear; y <= spec.endYear; y++) {
-      const age = y - birthYear + 1;
+      const age = Math.max(0, y + ageShift);
       const isFirstOfBlock = y === spec.startYear;
       const ln = getYearCanChi(y);
       const lnG = getGanIdx(ln.gan);
@@ -1628,8 +1637,11 @@ export function buildBaziDaiVanDetailTable(params: {
       thapThan,
       startYear: spec.startYear,
       endYear: spec.endYear,
-      startAge: spec.startYear - birthYear + 1,
-      endAge: spec.endYear - birthYear + 1,
+      startAge: spec.startAgeOverride ?? Math.max(0, spec.startYear + ageShift),
+      endAge:
+        spec.startAgeOverride !== undefined
+          ? spec.startAgeOverride + 9
+          : Math.max(0, spec.endYear + ageShift),
       startDateFormatted: spec.startDateFormatted,
       shenSha,
       phucNgamPillars,

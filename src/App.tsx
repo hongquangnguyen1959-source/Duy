@@ -642,12 +642,12 @@ function getShenSha(
     if (z === hcDay || z === hcYear) stars[keys[i]].push("Hoa Cái");
   });
 
-  // 5. Đào Hoa (Chi Ngày hoặc Chi Năm)
+  // 5. Đào Hoa (Chi Ngày hoặc Chi Năm — Mộc Dục của Tam Hợp Cục)
   const daoHoaRule = (zhi: string) => {
     if (["Dần", "Ngọ", "Tuất"].includes(zhi)) return "Mão";
     if (["Thân", "Tý", "Thìn"].includes(zhi)) return "Dậu";
-    if (["Tỵ", "Dậu", "Sửu"].includes(zhi)) return "Tý";
-    if (["Hợi", "Mão", "Mùi"].includes(zhi)) return "Ngọ";
+    if (["Tỵ", "Dậu", "Sửu"].includes(zhi)) return "Ngọ";
+    if (["Hợi", "Mão", "Mùi"].includes(zhi)) return "Tý";
     return "";
   };
   const dhDay = daoHoaRule(dayZhi);
@@ -3801,11 +3801,10 @@ function AppContent() {
     if (!selectedLiuNian) return [];
     let solar = Solar.fromYmdHms(selectedLiuNian, 1, 15, 12, 0, 0);
 
-    // Tìm ngày đầu tiên của năm Bát Tự (Lập Xuân) cho năm selectedLiuNian
+    // Tìm ngày đầu tiên của năm Bát Tự (Lập Xuân) cho năm selectedLiuNian theo giờ Việt Nam (UTC+7)
     while (true) {
-      const ec = solar.getLunar().getEightChar(2);
-      // Bắt đầu một năm mới khi tháng là Dần và ngày tiết khí đã điểm
-      if (translateGanZhi(ec.getMonthZhi()) === "Dần") {
+      const ym = getBaziYearMonthUtc7(solar);
+      if (ym.monthZhi === "Dần") {
         break;
       }
       solar = solar.next(1);
@@ -3814,16 +3813,16 @@ function AppContent() {
     const months = [];
     for (let i = 0; i < 12; i++) {
       const currentMonthDays = [];
-      const ecStart = solar.getLunar().getEightChar(2);
-      const currentGanZhi = translateGanZhi(ecStart.getMonth());
-      const currentZhi = translateGanZhi(ecStart.getMonthZhi());
-      const currentGan = translateGanZhi(ecStart.getMonthGan());
+      const ymStart = getBaziYearMonthUtc7(solar);
+      const currentGan = ymStart.monthGan;
+      const currentZhi = ymStart.monthZhi;
+      const currentGanZhi = `${currentGan} ${currentZhi}`;
 
       while (true) {
         currentMonthDays.push(solar);
         solar = solar.next(1);
-        const ecNext = solar.getLunar().getEightChar(2);
-        if (translateGanZhi(ecNext.getMonth()) !== currentGanZhi) {
+        const ymNext = getBaziYearMonthUtc7(solar);
+        if (`${ymNext.monthGan} ${ymNext.monthZhi}` !== currentGanZhi) {
           break;
         }
       }
@@ -4741,14 +4740,20 @@ QUY TẮC:
       let daYunStr = "";
       let daYunListPart1 = "";
       let daYunListPart2 = "";
+      let dvInfoSummaryStr = "";
+      const dvListMeta: { label: string; gan: string; zhi: string; startYear: number; endYear: number }[] = [];
       let currentDaYunObj: { label: string; gan: string; zhi: string; startYear: number; endYear: number } | null = null;
       let viewingYearDaYunObj: { label: string; gan: string; zhi: string; startYear: number; endYear: number } | null = null;
       const detectedDaYunList: string[] = [];
       const daYunHitPillarsMap: Record<number, Set<number>> = {};
 
+      let dvAgeShift = -baziBirthYear;
       try {
         const dvInfo = calculateBaziDaiVanStart(lunar, gender, 10);
         const dys = dvInfo.daYunList;
+        dvAgeShift = dvInfo.startAge - dvInfo.startYear;
+        const jVn = dvInfo.jieQiDateVn;
+        dvInfoSummaryStr = `Khởi vận sau sinh **${dvInfo.offsetYears} năm ${dvInfo.offsetMonths} tháng ${dvInfo.offsetDays} ngày** — Giao vận chính xác vào ngày **${dvInfo.giaoVanDateFormatted}** (khởi vận **${dvInfo.startAge} tuổi**, các năm có đuôi số ${dvInfo.startYearLastDigit} vào ngày ${String(dvInfo.startDay).padStart(2, "0")}/${String(dvInfo.startMonth).padStart(2, "0")}${dvInfo.startDay === 29 && dvInfo.startMonth === 2 ? " — 28/02 năm thường" : ""}) · ${dvInfo.isForward ? "Thuận hành tới tiết" : "Nghịch hành về tiết"} **${dvInfo.jieQiNameVi}** (${String(jVn.day).padStart(2, "0")}/${String(jVn.month).padStart(2, "0")}/${jVn.year} ${String(jVn.hour).padStart(2, "0")}:${String(jVn.minute).padStart(2, "0")} VN · cách ${dvInfo.diffDays} ngày ${dvInfo.diffHours}h ${dvInfo.diffMinutes}p)`;
 
         const formattedDaYuns = dys.map((dy, i) => {
           const startYearLabel = dy.startYear;
@@ -4771,6 +4776,7 @@ QUY TẮC:
             startYear: startYearLabel,
             endYear: endYearLabel,
           };
+          dvListMeta.push(dyMeta);
           if (isCurrentLuck) currentDaYunObj = dyMeta;
           if (isViewingLuck) viewingYearDaYunObj = dyMeta;
 
@@ -4795,7 +4801,7 @@ QUY TẮC:
 
           return {
             index: i + 1,
-            label: `Đại vận thứ ${i + 1} - Can Chi: ${g} ${z} (Can: ${ttCan}, Chi bản khí: ${ttZhi}, Nhật chủ tại ${tsStage}) (Khởi từ ngày ${dy.startDateFormatted}, từ năm ${startYearLabel} đến năm ${endYearLabel}, từ ${startAgeLabel} đến ${endAgeLabel} tuổi mụ)${currentLabel}${badgeSuffix}`
+            label: `Đại vận thứ ${i + 1} - Can Chi: ${g} ${z} (Can: ${ttCan}, Chi bản khí: ${ttZhi}, Nhật chủ tại ${tsStage}) (Khởi từ ngày ${dy.startDateFormatted}, từ năm ${startYearLabel} đến năm ${endYearLabel}, từ ${startAgeLabel} đến ${endAgeLabel} tuổi)${currentLabel}${badgeSuffix}`
           };
         });
 
@@ -4813,7 +4819,7 @@ QUY TẮC:
           const inters = checkPillarInteractionsLocal(
             g,
             z,
-            `Đại vận ${i + 1} (${startAgeLabel}-${startAgeLabel + 9} tuổi mụ, ${startYearLabel}-${endYearLabel})`,
+            `Đại vận ${i + 1} (${startAgeLabel}-${startAgeLabel + 9} tuổi, ${startYearLabel}-${endYearLabel})`,
             isCurrentOrNext
           );
           detectedDaYunList.push(...inters);
@@ -4829,7 +4835,7 @@ QUY TẮC:
       if (liuNianYears && liuNianYears.length > 0) {
         liuNianYears.forEach((item: any) => {
           const targetYearNum = parseInt(item.year) || baziBirthYear;
-          const currentAge = targetYearNum - baziBirthYear + 1; // tuổi mụ đồng bộ tuyệt đối với Đại Vận
+          const currentAge = Math.max(0, targetYearNum + dvAgeShift); // đồng bộ tuyệt đối với tuổi khởi vận Đại Vận
           const zNorm = normalizeZhiLocal(item.z);
           const isNearCurrentOrViewing =
             Math.abs(targetYearNum - nowYear) <= 4 ||
@@ -4837,22 +4843,23 @@ QUY TẮC:
 
           if (targetYearNum === targetViewingYear) {
             const tsYear = dayGanRef ? getTruongSinh(dayGanRef, zNorm) : "";
-            viewingYearSummaryStr = `Năm xem ${targetYearNum} (${item.g} ${zNorm}, ${currentAge} tuổi mụ — Can: ${item.ttGan}, Chi bản khí: ${item.ttZhi}, Nhật chủ tại ${tsYear})`;
+            viewingYearSummaryStr = `Năm xem ${targetYearNum} (${item.g} ${zNorm}, ${currentAge} tuổi — Can: ${item.ttGan}, Chi bản khí: ${item.ttZhi}, Nhật chủ tại ${tsYear})`;
           }
 
           const inters = checkPillarInteractionsLocal(
             item.g,
             zNorm,
-            `Năm ${item.year} (${currentAge} tuổi mụ)`,
+            `Năm ${item.year} (${currentAge} tuổi)`,
             isNearCurrentOrViewing
           );
           detectedLuuNienList.push(...inters);
 
-          // Kiểm tra Tuế Vận Tương Tác (Lưu Niên vs Đại Vận đang hành hoặc Đại Vận của năm đó)
+          // Kiểm tra Tuế Vận Tương Tác (Lưu Niên vs đúng Đại Vận bao phủ năm đó)
           const activeDy =
-            targetYearNum === targetViewingYear && viewingYearDaYunObj
+            dvListMeta.find((d) => targetYearNum >= d.startYear && targetYearNum <= d.endYear) ||
+            (targetYearNum === targetViewingYear && viewingYearDaYunObj
               ? viewingYearDaYunObj
-              : currentDaYunObj;
+              : currentDaYunObj);
           if (activeDy && isNearCurrentOrViewing) {
             const dyZ = normalizeZhiLocal(activeDy.zhi);
             if (targetYearNum >= activeDy.startYear && targetYearNum <= activeDy.endYear) {
@@ -4895,12 +4902,12 @@ QUY TẮC:
       if (baziMonths && baziMonths.length > 0) {
         baziMonths.forEach((item: any, idx: number) => {
           const targetYearNum = targetViewingYear;
-          const currentAge = targetYearNum - baziBirthYear + 1;
+          const currentAge = Math.max(0, targetYearNum + dvAgeShift);
           const mZhi = normalizeZhiLocal(item.zhi);
           const inters = checkPillarInteractionsLocal(
             item.gan,
             mZhi,
-            `Tháng Tiết Khí ${idx + 1}/${targetYearNum} (${item.gan} ${mZhi}, ${currentAge} tuổi mụ)`,
+            `Tháng Tiết Khí ${idx + 1}/${targetYearNum} (${item.gan} ${mZhi}, ${currentAge} tuổi)`,
             false
           );
           // Kiểm tra thêm tháng xung với chính Năm xem
@@ -5261,6 +5268,8 @@ ${isManhPhai ? `  + Nhật Chủ: ${pillars[2]?.gan} (${dayMasterElement}) | Ph�
   + Thời điểm đang khảo sát: Năm hiện tại ${nowYear} | ${viewingYearSummaryStr || `Năm xem ${targetViewingYear}`}
 - **TƯƠNG TÁC NỘI TẠI TRONG NGUYÊN CỤC (4 TRỤ GỐC — ĐÃ TÍNH CHÍNH XÁC 100%)**:
 ${natalInteractionsStr}
+- **KHỞI ĐẠI VẬN / GIAO VẬN (CHUẨN TIẾT KHÍ UTC+7)**:
+${dvInfoSummaryStr ? `- ${dvInfoSummaryStr}` : "- Chưa tính được mốc khởi vận"}
 - **10 ĐẠI VẬN (ĐÃ TÍNH CHUẨN TIẾT KHÍ)**:
 ${daYunStr || "- Chưa tính được đại vận"}
 
@@ -7132,13 +7141,15 @@ Yêu cầu: Viết CHỈ 2 CÂU. Câu 1: Ý nghĩa quẻ. Câu 2: Lời khuyên/
                 ((startTieuHanZhiIdx + tieuHanDirection * (age - 1)) % 12 + 12) % 12;
               const cungTieuHan = ZHIS[hanZhiIdx] || "";
 
+              const displayAge = Math.max(0, targetYear + (startAgeLabelLunar - startYear)); // Tuổi đồng bộ với tuổi khởi vận Đại Vận
+
               shiftedXiaoYunMap[targetYear] = {
                 g,
                 z,
                 ttGan: getThapThan(dayGan, g),
                 ttZhi: getThapThan(dayGan, TANG_DON[z]?.[0] || ""),
                 cungTieuHan,
-                age,
+                age: displayAge,
               };
             }
 
@@ -7452,7 +7463,7 @@ Yêu cầu: Viết CHỈ 2 CÂU. Câu 1: Ý nghĩa quẻ. Câu 2: Lời khuyên/
                           {giaoVanDateFormatted}
                         </span>{" "}
                         <span className="text-slate-300">
-                          ({startAgeLabelLunar} tuổi mụ · các năm có đuôi số{" "}
+                          (khởi vận {startAgeLabelLunar} tuổi · các năm có đuôi số{" "}
                           <span className="text-amber-300 font-black">
                             {startYearLastDigit}
                           </span>{" "}
@@ -7460,6 +7471,9 @@ Yêu cầu: Viết CHỈ 2 CÂU. Câu 1: Ý nghĩa quẻ. Câu 2: Lời khuyên/
                           <span className="text-emerald-300 font-black">
                             {startDayPadded}/{startMonthPadded}
                           </span>
+                          {startDayPadded === "29" && startMonthPadded === "02"
+                            ? " (28/02 năm thường)"
+                            : ""}
                           )
                         </span>
                       </span>
@@ -7510,8 +7524,16 @@ Yêu cầu: Viết CHỈ 2 CÂU. Câu 1: Ý nghĩa quẻ. Câu 2: Lời khuyên/
                           dayGan,
                           TANG_DON[preZ]?.[0] || "",
                         );
-                        const preEndAge = startAgeLabelLunar - 1;
+                        const preStartAge = Math.max(
+                          0,
+                          startAgeLabelLunar - (startYear - birthYear),
+                        );
+                        const preEndAge = Math.max(0, startAgeLabelLunar - 1);
                         const preEndYear = startYear - 1;
+                        const preAgeLabel =
+                          preStartAge === preEndAge
+                            ? `${preStartAge}t`
+                            : `${preStartAge}-${preEndAge}t`;
                         const isCurrentPreLuck =
                           nowYear >= birthYear && nowYear < startYear;
                         const preElementGan = GAN_INFO[preG]?.element || "Wood";
@@ -7522,7 +7544,7 @@ Yêu cầu: Viết CHỈ 2 CÂU. Câu 1: Ý nghĩa quẻ. Câu 2: Lời khuyên/
                         return (
                           <div
                             key="pre-dayun"
-                            title={`Tiền Đại Vận (Lấy Trụ Tháng ${preG} ${preZ}): ${preEndAge === 1 ? "1" : `1-${preEndAge}`} tuổi mụ (${birthYear === preEndYear ? birthYear : `${birthYear}-${preEndYear}`})`}
+                            title={`Tiền Đại Vận (Lấy Trụ Tháng ${preG} ${preZ}): ${preAgeLabel} (${birthYear === preEndYear ? birthYear : `${birthYear}-${preEndYear}`})`}
                             className={`flex flex-col items-center justify-between border-r border-slate-300 min-w-[52px] sm:min-w-[60px] md:min-w-[68px] lg:min-w-[76px] flex-1 shrink-0 py-1.5 sm:py-3 transition-all ${
                               preBgClass ||
                               (isCurrentPreLuck ? "bg-blue-50" : "bg-amber-50/40")
@@ -7555,7 +7577,7 @@ Yêu cầu: Viết CHỈ 2 CÂU. Câu 1: Ý nghĩa quẻ. Câu 2: Lời khuyên/
 
                             <div className="mt-2 text-center leading-none">
                               <div className="text-[10px] sm:text-xs font-black text-slate-800 whitespace-nowrap">
-                                {preEndAge === 1 ? "1t" : `1-${preEndAge}t`}
+                                {preAgeLabel}
                               </div>
                               <div className="text-[8px] sm:text-[9px] font-mono font-bold text-slate-400 mt-0.5 whitespace-nowrap">
                                 {birthYear === preEndYear
@@ -7594,7 +7616,7 @@ Yêu cầu: Viết CHỈ 2 CÂU. Câu 1: Ý nghĩa quẻ. Câu 2: Lời khuyên/
                         return (
                           <div
                             key={i}
-                            title={`Đại vận ${i + 1} (${g} ${z}): Khởi từ ngày ${dy.startDateFormatted} (${startAgeLabel}-${endAgeLabel} tuổi mụ)`}
+                            title={`Đại vận ${i + 1} (${g} ${z}): Khởi từ ngày ${dy.startDateFormatted} (${startAgeLabel}-${endAgeLabel} tuổi)`}
                             className={`flex flex-col items-center justify-between border-r border-slate-200 min-w-[60px] sm:min-w-[68px] md:min-w-[76px] lg:min-w-[84px] flex-1 shrink-0 py-1.5 sm:py-3 transition-all ${
                               bgClass ||
                               (isCurrentLuck ? "bg-blue-50" : "bg-white")
@@ -7700,7 +7722,7 @@ Yêu cầu: Viết CHỈ 2 CÂU. Câu 1: Ý nghĩa quẻ. Câu 2: Lời khuyên/
                               bgClass ||
                               (isSelected ? "bg-amber-50" : "bg-white")
                             } ${isSelected ? "ring-2 ring-inset ring-amber-400/40" : ""} hover:opacity-80`}
-                            title={`Tiểu vận: ${g} ${z} (${ttGan} / ${ttZhi}) - Cung Tiểu Hạn: ${cungTieuHan} - Tuổi: ${age} tuổi mụ`}
+                            title={`Tiểu vận: ${g} ${z} (${ttGan} / ${ttZhi}) - Cung Tiểu Hạn: ${cungTieuHan} - Tuổi: ${age} tuổi`}
                           >
                             <div className="flex flex-col items-center w-full">
                               <span

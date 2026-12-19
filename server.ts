@@ -820,45 +820,71 @@ function cleanErrorMessage(rawMsg: string): string {
 }
 
 app.post('/api/ai/stream', async (req, res) => {
-    console.log(`[AI Stream] Request started: model=${req.body.model}`);
+    console.log(`[AI Stream] Request started: model=${req.body?.model}`);
     
     // Disable socket timeouts for persistent server-sent events
     req.setTimeout(0);
     res.setTimeout(0);
-    
-    // Set headers immediately to stabilize connection and prevent proxy buffering
-    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
-    res.setHeader('Cache-Control', 'no-cache, no-transform');
-    res.setHeader('Connection', 'keep-alive');
-    res.setHeader('X-Accel-Buffering', 'no');
-    res.setHeader('Content-Encoding', 'none');
-    if (typeof res.flushHeaders === 'function') {
-      res.flushHeaders();
-    }
 
-    // Send periodic SSE keepalive comments so proxies and mobile browsers never drop the stream while AI thinks
-    const keepAliveTimer = setInterval(() => {
-      try {
-        if (!res.writableEnded) {
-          res.write(': keepalive\n\n');
-          if (typeof (res as any).flush === 'function') {
-            (res as any).flush();
-          }
-        }
-      } catch (_) {}
-    }, 8000);
+    let keepAliveTimer: ReturnType<typeof setInterval> | null = null;
+    let clientDisconnected = false;
 
     const cleanupKeepAlive = () => {
-      clearInterval(keepAliveTimer);
+      if (keepAliveTimer) {
+        clearInterval(keepAliveTimer);
+        keepAliveTimer = null;
+      }
     };
-    req.on('close', cleanupKeepAlive);
+
+    // IMPORTANT: In Node.js 18+/22, `req.on('close')` fires immediately after express.json()
+    // finishes reading the POST body, BEFORE the response finishes. Always listen on `res`.
+    res.on('close', () => {
+      if (!res.writableEnded) {
+        clientDisconnected = true;
+      }
+      cleanupKeepAlive();
+    });
+    res.on('finish', cleanupKeepAlive);
+
+    const safeWrite = (payload: string) => {
+      if (clientDisconnected || res.writableEnded || res.destroyed) return false;
+      try {
+        res.write(payload);
+        if (typeof (res as any).flush === 'function') {
+          (res as any).flush();
+        }
+        return true;
+      } catch (_) {
+        clientDisconnected = true;
+        return false;
+      }
+    };
 
     try {
-      const { apiKey, model, contents, config } = req.body;
+      const { apiKey, model, contents, config } = req.body || {};
       const cleanApiKey = resolveApiKey(apiKey);
       if (!cleanApiKey) {
-        throw new Error("API_KEY_MISSING");
+        return res.status(401).json({ error: "API_KEY_MISSING" });
       }
+
+      // Set SSE headers only after validating API key so 401 returns a proper HTTP status code
+      res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+      res.setHeader('Cache-Control', 'no-cache, no-transform');
+      res.setHeader('Connection', 'keep-alive');
+      res.setHeader('X-Accel-Buffering', 'no');
+      res.setHeader('Content-Encoding', 'none');
+      if (typeof res.flushHeaders === 'function') {
+        res.flushHeaders();
+      }
+      // Send initial SSE comment immediately so reverse proxies enter unbuffered streaming mode
+      safeWrite(': connected\n\n');
+
+      // Send periodic SSE keepalive comments so proxies and browsers never drop the stream while AI thinks
+      keepAliveTimer = setInterval(() => {
+        if (!safeWrite(': keepalive\n\n')) {
+          cleanupKeepAlive();
+        }
+      }, 5000);
 
       const ai = createGenAI(cleanApiKey);
       
@@ -894,14 +920,14 @@ app.post('/api/ai/stream', async (req, res) => {
       };
       
       let modelIdx = 0;
-      while (modelIdx < modelAttempts.length) {
+      while (modelIdx < modelAttempts.length && !clientDisconnected) {
         const currentModel = modelAttempts[modelIdx];
         
         let innerAttempt = 0;
         const maxInnerAttempts = 3;
         let success = false;
         
-        while (innerAttempt < maxInnerAttempts) {
+        while (innerAttempt < maxInnerAttempts && !clientDisconnected) {
           try {
             console.log(`[AI Stream] Trying model: ${currentModel} (attempt ${innerAttempt + 1}/${maxInnerAttempts})`);
 
@@ -911,7 +937,7 @@ app.post('/api/ai/stream', async (req, res) => {
               ? buildContinuationContents(contents, accumulatedText)
               : contents;
 
-            while (continuationPass <= maxContinuations) {
+            while (continuationPass <= maxContinuations && !clientDisconnected) {
               const streamConfig: any = {
                 safetySettings: defaultSafetySettings,
                 ...config,
@@ -920,6 +946,15 @@ app.post('/api/ai/stream', async (req, res) => {
                 streamConfig.maxOutputTokens = config.maxOutputTokens;
               } else {
                 streamConfig.maxOutputTokens = 65536;
+              }
+              // Gemini 4 models use thinkingLevel instead of legacy thinkingBudget
+              if (currentModel.startsWith('gemini-4') && streamConfig.thinkingConfig && 'thinkingBudget' in streamConfig.thinkingConfig) {
+                const budget = Number(streamConfig.thinkingConfig.thinkingBudget);
+                if (!Number.isNaN(budget) && budget <= 2048) {
+                  streamConfig.thinkingConfig = { thinkingLevel: 'LOW' };
+                } else {
+                  delete streamConfig.thinkingConfig;
+                }
               }
 
               let tempStream: any;
@@ -957,6 +992,10 @@ app.post('/api/ai/stream', async (req, res) => {
 
               let finishReason = '';
               for await (const chunk of tempStream) {
+                if (clientDisconnected) {
+                  console.log(`[AI Stream] Client disconnected mid-stream on model: ${currentModel}`);
+                  break;
+                }
                 const candidateReason = chunk?.candidates?.[0]?.finishReason;
                 if (candidateReason) {
                   finishReason = String(candidateReason);
@@ -973,13 +1012,14 @@ app.post('/api/ai/stream', async (req, res) => {
 
                 if (chunkText) {
                   accumulatedText += chunkText;
-                  res.write(`data: ${JSON.stringify({ text: chunkText })}\n\n`);
-                  if (typeof (res as any).flush === 'function') {
-                    (res as any).flush();
+                  if (!safeWrite(`data: ${JSON.stringify({ text: chunkText })}\n\n`)) {
+                    break;
                   }
                   wroteAnyChunks = true;
                 }
               }
+
+              if (clientDisconnected) break;
 
               if (finishReason === 'MAX_TOKENS' && continuationPass < maxContinuations) {
                 continuationPass++;
@@ -991,17 +1031,20 @@ app.post('/api/ai/stream', async (req, res) => {
             }
             
             cleanupKeepAlive();
-            res.write('data: [DONE]\n\n');
-            if (typeof (res as any).flush === 'function') {
-              (res as any).flush();
+            if (!clientDisconnected && !res.writableEnded) {
+              safeWrite('data: [DONE]\n\n');
+              res.end();
             }
-            res.end();
             console.log(`[AI Stream] Completed successfully with model: ${currentModel} (${accumulatedText.length} chars)`);
             successfullyStreamed = true;
             lastAttemptError = null;
             success = true;
             break; // Successfully streamed!
           } catch (error: any) {
+            if (clientDisconnected) {
+              successfullyStreamed = true;
+              break;
+            }
             lastAttemptError = error;
             let errorMessage = error.message;
             const lowerMsg = String(errorMessage).toLowerCase();
@@ -1028,6 +1071,23 @@ app.post('/api/ai/stream', async (req, res) => {
               lowerMsg.includes("not supported for generatecontent") ||
               lowerMsg.includes("is not supported for this model");
 
+            const isTransientNetwork =
+              lowerMsg.includes("fetch failed") ||
+              lowerMsg.includes("network") ||
+              lowerMsg.includes("econnreset") ||
+              lowerMsg.includes("etimedout") ||
+              lowerMsg.includes("socket hang up") ||
+              lowerMsg.includes("terminated") ||
+              lowerMsg.includes("other side closed") ||
+              lowerMsg.includes("deadline") ||
+              lowerMsg.includes("internal error") ||
+              error?.status === 500 ||
+              error?.status === 502 ||
+              error?.status === 504 ||
+              error?.statusCode === 500 ||
+              error?.statusCode === 502 ||
+              error?.statusCode === 504;
+
             if (isQuota || isHighDemand) {
               disableModel(currentModel, isQuota ? "Limit/quota exceeded" : "High demand/overloaded/503", 30000);
             } else if (isNotFoundOrUnsupported) {
@@ -1046,11 +1106,10 @@ app.post('/api/ai/stream', async (req, res) => {
             } else if (wroteAnyChunks) {
               console.warn(`[AI Stream] Stream interrupted after writing chunks and all retries exhausted. Finalizing stream output.`);
               cleanupKeepAlive();
-              res.write('data: [DONE]\n\n');
-              if (typeof (res as any).flush === 'function') {
-                (res as any).flush();
+              if (!res.writableEnded) {
+                safeWrite('data: [DONE]\n\n');
+                res.end();
               }
-              res.end();
               successfullyStreamed = true;
               lastAttemptError = null;
               success = true;
@@ -1060,7 +1119,8 @@ app.post('/api/ai/stream', async (req, res) => {
             const isRetryable = !isAuthError(error) && (
               isQuota || 
               isHighDemand ||
-              isNotFoundOrUnsupported
+              isNotFoundOrUnsupported ||
+              isTransientNetwork
             );
 
             if (!isRetryable) {
@@ -1181,11 +1241,15 @@ app.post('/api/ai/stream', async (req, res) => {
       
       // If headers already sent (streaming started), we can't change status code
       if (res.headersSent) {
-        res.write(`data: ${JSON.stringify({ error: errorMessage })}\n\n`);
-        res.end();
+        if (!res.writableEnded && !clientDisconnected) {
+          safeWrite(`data: ${JSON.stringify({ error: errorMessage, status: statusCode })}\n\n`);
+          res.end();
+        }
       } else {
         res.status(statusCode).json({ error: errorMessage });
       }
+    } finally {
+      cleanupKeepAlive();
     }
   });
 
@@ -1220,6 +1284,14 @@ app.post('/api/ai/stream', async (req, res) => {
               ...config,
               maxOutputTokens: config?.maxOutputTokens || 65536
             };
+            if (currentModel.startsWith('gemini-4') && genConfig.thinkingConfig && 'thinkingBudget' in genConfig.thinkingConfig) {
+              const budget = Number(genConfig.thinkingConfig.thinkingBudget);
+              if (!Number.isNaN(budget) && budget <= 2048) {
+                genConfig.thinkingConfig = { thinkingLevel: 'LOW' };
+              } else {
+                delete genConfig.thinkingConfig;
+              }
+            }
             try {
               response = await ai.models.generateContent({
                 model: currentModel,
@@ -1274,6 +1346,23 @@ app.post('/api/ai/stream', async (req, res) => {
               lowerMsg.includes("not supported for generatecontent") ||
               lowerMsg.includes("is not supported for this model");
 
+            const isTransientNetwork =
+              lowerMsg.includes("fetch failed") ||
+              lowerMsg.includes("network") ||
+              lowerMsg.includes("econnreset") ||
+              lowerMsg.includes("etimedout") ||
+              lowerMsg.includes("socket hang up") ||
+              lowerMsg.includes("terminated") ||
+              lowerMsg.includes("other side closed") ||
+              lowerMsg.includes("deadline") ||
+              lowerMsg.includes("internal error") ||
+              error?.status === 500 ||
+              error?.status === 502 ||
+              error?.status === 504 ||
+              error?.statusCode === 500 ||
+              error?.statusCode === 502 ||
+              error?.statusCode === 504;
+
             if (isQuota || isHighDemand) {
               disableModel(currentModel, isQuota ? "Limit/quota exceeded" : "High demand/overloaded/503", 30000);
             } else if (isNotFoundOrUnsupported) {
@@ -1283,7 +1372,8 @@ app.post('/api/ai/stream', async (req, res) => {
             const isRetryable = !isAuthError(error) && (
               isQuota || 
               isHighDemand ||
-              isNotFoundOrUnsupported
+              isNotFoundOrUnsupported ||
+              isTransientNetwork
             );
 
             if (!isRetryable) {
@@ -1477,9 +1567,15 @@ app.post('/api/ai/stream', async (req, res) => {
 
   // Only listen if we're not running as a Vercel serverless function
   if (!process.env.VERCEL) {
-    app.listen(PORT, '0.0.0.0', () => {
+    const httpServer = app.listen(PORT, '0.0.0.0', () => {
       console.log(`Server is running at http://0.0.0.0:${PORT}`);
     });
+    // Prevent Node's 5s default keepAliveTimeout from racing Cloud Run / load balancer idle pools
+    // and disable request timeouts for long-lived AI SSE streams
+    httpServer.keepAliveTimeout = 65000;
+    httpServer.headersTimeout = 70000;
+    httpServer.requestTimeout = 0;
+    httpServer.timeout = 0;
   }
   
 export default app;
