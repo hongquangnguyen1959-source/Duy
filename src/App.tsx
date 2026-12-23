@@ -93,7 +93,9 @@ import MuoiHaiHaoTab from "./components/Tabs/MuoiHaiHaoTab";
 
 import ProfileListModal from "./components/ProfileListModal";
 import BaziAiSection from "./components/BaziAiSection";
-import BaziDaiVanDetailTable from "./components/BaziDaiVanDetailTable";
+import { TraditionalTuTruSheet } from "./components/TraditionalTuTruSheet";
+import { TraditionalDaVanTable } from "./components/TraditionalDaVanTable";
+import { buildTraditionalTuTruData } from "./lib/traditionalTuTru";
 import { loadBaziProfiles, saveBaziProfiles } from "./services/profileStorageService";
 import {
   performCompleteLucHaoAnalysis,
@@ -4064,6 +4066,53 @@ function AppContent() {
     });
   }, [lunarInfo?.lunar, dayGan]);
 
+  const traditionalData = useMemo(() => {
+    if (!tuTruChartGenerated || !lunarInfo?.lunar) return null;
+    const lunar = lunarInfo.lunar;
+    const eightChar = lunar.getEightChar(2);
+    const ymUtc7 = getBaziYearMonthUtc7(lunar.getSolar());
+    const yGan = ymUtc7.yearGan;
+    const yZhi = ymUtc7.yearZhi;
+    const mGan = ymUtc7.monthGan;
+    const mZhi = ymUtc7.monthZhi;
+    const dGan = translateGanZhi(eightChar.getDayGan());
+    const dZhi = translateGanZhi(eightChar.getDayZhi());
+    const tGan = translateGanZhi(eightChar.getTimeGan());
+    const tZhi = translateGanZhi(eightChar.getTimeZhi());
+    const vnPillars = [
+      {
+        label: "Năm",
+        gan: yGan,
+        zhi: yZhi,
+        nayin: getNaYinByGanZhi(yGan, yZhi, lunar.getYearNaYin()),
+      },
+      {
+        label: `Tháng ${Math.abs(lunar.getMonth())}`,
+        gan: mGan,
+        zhi: mZhi,
+        nayin: getNaYinByGanZhi(mGan, mZhi, lunar.getMonthNaYin()),
+      },
+      {
+        label: "Ngày",
+        gan: dGan,
+        zhi: dZhi,
+        nayin: getNaYinByGanZhi(dGan, dZhi, lunar.getDayNaYin()),
+      },
+      {
+        label: "Giờ",
+        gan: tGan,
+        zhi: tZhi,
+        nayin: getNaYinByGanZhi(tGan, tZhi, lunar.getTimeNaYin()),
+      },
+    ];
+    return buildTraditionalTuTruData(
+      lunar,
+      vnPillars,
+      gender,
+      date.name || tuTruForm.name
+    );
+  }, [tuTruChartGenerated, lunarInfo?.lunar, gender, date.name, tuTruForm.name]);
+
   const xiaoYunMap = useMemo(() => {
     if (!lunarInfo?.lunar || !dayGan || pillars.length < 4) return {};
     const ymUtc7 = getBaziYearMonthUtc7(lunarInfo.lunar.getSolar());
@@ -4751,7 +4800,7 @@ QUY TẮC:
         const dvInfo = calculateBaziDaiVanStart(lunar, gender, 10);
         const dys = dvInfo.daYunList;
         const jVn = dvInfo.jieQiDateVn;
-        dvInfoSummaryStr = `Khởi vận sau sinh **${dvInfo.offsetYears} năm ${dvInfo.offsetMonths} tháng ${dvInfo.offsetDays} ngày** — Giao vận chính xác vào ngày **${dvInfo.giaoVanDateFormatted}** (${dvInfo.startAge} tuổi mụ, các năm có đuôi số ${dvInfo.startYearLastDigit} vào ngày ${String(dvInfo.startDay).padStart(2, "0")}/${String(dvInfo.startMonth).padStart(2, "0")}${dvInfo.startDay === 29 && dvInfo.startMonth === 2 ? " — 28/02 năm thường" : ""}) · ${dvInfo.isForward ? "Thuận hành tới tiết" : "Nghịch hành về tiết"} **${dvInfo.jieQiNameVi}** (${String(jVn.day).padStart(2, "0")}/${String(jVn.month).padStart(2, "0")}/${jVn.year} ${String(jVn.hour).padStart(2, "0")}:${String(jVn.minute).padStart(2, "0")} VN · cách ${dvInfo.diffDays} ngày ${dvInfo.diffHours}h ${dvInfo.diffMinutes}p)`;
+        dvInfoSummaryStr = `${dvInfo.giaoVanNote} · ${dvInfo.isForward ? "Thuận hành tới tiết" : "Nghịch hành về tiết"} **${dvInfo.jieQiNameVi}** (${String(jVn.day).padStart(2, "0")}/${String(jVn.month).padStart(2, "0")}/${jVn.year} ${String(jVn.hour).padStart(2, "0")}:${String(jVn.minute).padStart(2, "0")} VN · cách ${dvInfo.diffDays} ngày ${dvInfo.diffHours}h ${dvInfo.diffMinutes}p)`;
 
         const formattedDaYuns = dys.map((dy, i) => {
           const startYearLabel = dy.startYear;
@@ -7089,15 +7138,10 @@ Yêu cầu: Viết CHỈ 2 CÂU. Câu 1: Ý nghĩa quẻ. Câu 2: Lời khuyên/
             const diffDaysVal = daiVanInfo.diffDays;
             const diffHoursVal = daiVanInfo.diffHours;
             const diffMinsVal = daiVanInfo.diffMinutes;
-            const sYearOffset = daiVanInfo.offsetYears;
-            const sMonthOffset = daiVanInfo.offsetMonths;
-            const sDayOffset = daiVanInfo.offsetDays;
             const startYear = daiVanInfo.startYear;
             const startMonthPadded = String(daiVanInfo.startMonth).padStart(2, "0");
-            const startDayPadded = String(daiVanInfo.startDay).padStart(2, "0");
-            const giaoVanDateFormatted = daiVanInfo.giaoVanDateFormatted;
-            const startYearLastDigit = daiVanInfo.startYearLastDigit;
             const startAgeLabelLunar = daiVanInfo.startAge;
+            const giaoVanNote = daiVanInfo.giaoVanNote;
             const jieQiNameVi = daiVanInfo.jieQiNameVi;
             const jieQiDateVn = daiVanInfo.jieQiDateVn;
             const daYunList = daiVanInfo.daYunList;
@@ -7449,29 +7493,8 @@ Yêu cầu: Viết CHỈ 2 CÂU. Câu 1: Ý nghĩa quẻ. Câu 2: Lời khuyên/
 
                   <div className="p-2 sm:p-3 bg-slate-800 border-t border-slate-700 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-2 sm:gap-3">
                     <div className="text-[10px] sm:text-[11px] text-slate-200 font-semibold leading-relaxed flex flex-wrap items-center gap-x-3 gap-y-1">
-                      <span>
-                        Khởi vận sau sinh{" "}
-                        <span className="text-amber-400 font-black">
-                          {sYearOffset} năm {sMonthOffset} tháng {sDayOffset} ngày
-                        </span>
-                        {" — Giao vận chính xác vào ngày "}
-                        <span className="text-emerald-400 font-black">
-                          {giaoVanDateFormatted}
-                        </span>{" "}
-                        <span className="text-slate-300">
-                          ({startAgeLabelLunar} tuổi mụ · các năm có đuôi số{" "}
-                          <span className="text-amber-300 font-black">
-                            {startYearLastDigit}
-                          </span>{" "}
-                          vào ngày{" "}
-                          <span className="text-emerald-300 font-black">
-                            {startDayPadded}/{startMonthPadded}
-                          </span>
-                          {startDayPadded === "29" && startMonthPadded === "02"
-                            ? " (28/02 năm thường)"
-                            : ""}
-                          )
-                        </span>
+                      <span className="text-amber-300 font-bold">
+                        {giaoVanNote}
                       </span>
                       <span className="text-slate-400 border-l border-slate-600 pl-3 text-[9px] sm:text-[10px] font-medium">
                         ({isForward ? "Thuận hành tới tiết" : "Nghịch hành về tiết"}{" "}
@@ -7570,7 +7593,7 @@ Yêu cầu: Viết CHỈ 2 CÂU. Câu 1: Ý nghĩa quẻ. Câu 2: Lời khuyên/
                               <div className="text-[8px] sm:text-[9px] font-mono font-bold text-slate-400 mt-0.5 whitespace-nowrap">
                                 {birthYear === preEndYear
                                   ? `${birthYear}`
-                                  : `${birthYear}-${String(preEndYear).slice(-2)}`}
+                                  : `${birthYear}-${preEndYear}`}
                               </div>
                             </div>
 
@@ -7637,10 +7660,10 @@ Yêu cầu: Viết CHỈ 2 CÂU. Câu 1: Ý nghĩa quẻ. Câu 2: Lời khuyên/
 
                             <div className="mt-2 text-center leading-none">
                               <div className="text-[10px] sm:text-xs font-black text-slate-800 whitespace-nowrap">
-                                {startAgeLabel}-{endAgeLabel}t
+                                {startAgeLabel}t
                               </div>
                               <div className="text-[7.5px] sm:text-[8.5px] font-mono font-bold text-emerald-700 mt-0.5 whitespace-nowrap">
-                                {dy.startDateFormatted}
+                                T{startMonthPadded}-{startYearLabel}
                               </div>
                             </div>
 
@@ -8261,28 +8284,13 @@ Yêu cầu: Viết CHỈ 2 CÂU. Câu 1: Ý nghĩa quẻ. Câu 2: Lời khuyên/
                   gender={gender}
                 />
 
-                {/* Bảng Chi Tiết Đại Vận - Lưu Niên - Tiểu Vận (Hình · Xung · Khắc · Phá) */}
-                <BaziDaiVanDetailTable
-                  personName={date.name || tuTruForm.name}
-                  pillars={pillars.map((p) => ({ gan: p.gan, zhi: p.zhi }))}
-                  dayGan={dayGan}
-                  birthYear={birthYear}
-                  startYear={startYear}
-                  daYunList={daYunList.slice(0, 10).map((dy) => ({
-                    gan: dy.gan,
-                    zhi: dy.zhi,
-                    startYear: dy.startYear,
-                    startAge: dy.startAge,
-                    startDateFormatted: dy.startDateFormatted,
-                  }))}
-                  xiaoYunMap={shiftedXiaoYunMap}
-                  selectedYear={selectedLiuNian}
-                  onSelectYear={(y) => {
-                    setSelectedLiuNian(y);
-                    setSelectedMonthIdx(0);
-                    setSelectedDayIdx(0);
-                  }}
-                />
+                {/* Bản Dự Đoán Tứ Trụ & Bảng Đại Vận - Lưu Niên - Tiểu Vận - Hình Xung Phá (theo repo Linh) */}
+                {traditionalData && (
+                  <>
+                    <TraditionalTuTruSheet data={traditionalData} />
+                    <TraditionalDaVanTable data={traditionalData} />
+                  </>
+                )}
               </div>
             );
           };

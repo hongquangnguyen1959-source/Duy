@@ -62,8 +62,10 @@ export interface BaziDaiVanStartInfo {
   offsetYears: number;
   offsetMonths: number;
   offsetDays: number;
-  firstGiaoVanDate: Date; // Ngày giao vận lịch dương chính xác (cộng trực tiếp năm-tháng-ngày)
+  effectiveOffsetYears: number; // Số năm cộng thực tế sau khi áp dụng quy tắc trừ 1 năm của repo Linh
+  firstGiaoVanDate: Date; // Ngày giao vận lịch dương chính xác (sau khi trừ 1 năm và cộng vào ngày sinh gốc)
   giaoVanDateFormatted: string; // DD/MM/YYYY
+  giaoVanNote: string; // Chuỗi ghi chú khởi vận chuẩn theo repo Linh
   startYearLastDigit: number; // Đuôi năm bắt đầu các Đại Vận (0..9)
   startYear: number; // Năm Dương lịch bắt đầu Đại Vận 1 (= firstGiaoVanDate.getFullYear())
   startMonth: number;
@@ -72,90 +74,6 @@ export interface BaziDaiVanStartInfo {
   birthYear: number; // Alias đồng bộ của baziBirthYear
   startAge: number; // Tuổi mụ vào Đại Vận 1 (= startYear - baziBirthYear + 1)
   daYunList: BaziDaiVanItem[]; // Đủ 10 Đại Vận chuẩn xác kèm ngày/tháng/năm giao vận
-}
-
-interface JieCandidate {
-  key: string;
-  nameVi: string;
-  msUtc7: number;
-  year: number;
-  month: number;
-  day: number;
-  hour: number;
-  minute: number;
-}
-
-/**
- * Lấy danh sách chính xác 12 Tiết Lệnh giao tháng (kinh độ Mặt Trời 15°, 45°, ..., 345°,
- * tuyệt đối không dùng 12 Trung Khí) quanh năm sinh, đã quy chuẩn từ giờ Bắc Kinh (UTC+8)
- * của lunar-javascript sang giờ Việt Nam (UTC+7: trừ đúng 1 giờ).
- */
-function getAdjacentJieUtc7(
-  birth: { year: number; month: number; day: number; hour: number; minute: number; second?: number },
-  isForward: boolean
-): JieCandidate {
-  const birthMs = Date.UTC(
-    birth.year,
-    birth.month - 1,
-    birth.day,
-    birth.hour,
-    birth.minute,
-    birth.second || 0
-  );
-
-  const candidates: JieCandidate[] = [];
-  const seenMs = new Set<number>();
-
-  for (const probeY of [birth.year - 1, birth.year, birth.year + 1]) {
-    const l = Solar.fromYmdHms(probeY, 6, 15, 12, 0, 0).getLunar();
-    const table = l.getJieQiTable();
-    for (const [key, solarVal] of Object.entries(table) as [string, any][]) {
-      const nameVi = JIE_NAME_VI[key];
-      if (!nameVi || !solarVal) continue;
-      // lunar-javascript trả thời điểm Tiết Khí theo UTC+8 -> trừ 1 giờ để đổi sang giờ Việt Nam (UTC+7)
-      const msUtc8 = Date.UTC(
-        solarVal.getYear(),
-        solarVal.getMonth() - 1,
-        solarVal.getDay(),
-        solarVal.getHour(),
-        solarVal.getMinute(),
-        solarVal.getSecond()
-      );
-      const msUtc7 = msUtc8 - 3600 * 1000;
-      if (seenMs.has(msUtc7)) continue;
-      seenMs.add(msUtc7);
-
-      const dt = new Date(msUtc7);
-      candidates.push({
-        key,
-        nameVi,
-        msUtc7,
-        year: dt.getUTCFullYear(),
-        month: dt.getUTCMonth() + 1,
-        day: dt.getUTCDate(),
-        hour: dt.getUTCHours(),
-        minute: dt.getUTCMinutes(),
-      });
-    }
-  }
-
-  candidates.sort((a, b) => a.msUtc7 - b.msUtc7);
-
-  if (isForward) {
-    const next = candidates.find((c) => c.msUtc7 >= birthMs);
-    if (next) return next;
-    return candidates[candidates.length - 1];
-  } else {
-    let prev = candidates[0];
-    for (const c of candidates) {
-      if (c.msUtc7 <= birthMs) {
-        prev = c;
-      } else {
-        break;
-      }
-    }
-    return prev;
-  }
 }
 
 /**
@@ -282,15 +200,18 @@ export function getBaziYearMonthUtc7(solarBirth: any): {
 }
 
 /**
- * Tính toán chuẩn xác Khởi Đại Vận (Giao Vận) và danh sách 10 Đại Vận theo chuẩn thuật toán Tử Bình:
- * 1. Chiều đi dựa trên Thiên Can Năm Bát Tự (theo ranh giới giờ Lập Xuân) & Giới tính:
+ * Tính toán Khởi Đại Vận (Giao Vận) và danh sách 10 Đại Vận theo đúng thuật toán
+ * `calculateExactGiaoVan` từ repo `hongquangnguyen1959-source/Linh`:
+ * 1. Chiều đi dựa trên Thiên Can Năm Bát Tự & Giới tính:
  *    - Dương Nam, Âm Nữ => Thuận (tới Tiết Lệnh kế tiếp).
  *    - Âm Nam, Dương Nữ => Nghịch (lùi về Tiết Lệnh gần nhất trước đó).
- * 2. Chỉ dùng 12 Tiết Lệnh giao tháng (15°..345°), khoảng cách chính xác đến đơn vị phút.
- * 3. Quy đổi tỷ lệ 1:120: 4320p = 1 năm, 360p = 1 tháng, 12p = 1 ngày (Math.round + tự động cộng dồn).
- * 4. Cộng trực tiếp (offsetYears, offsetMonths, offsetDays) vào ngày sinh gốc (có clamp ngày cuối tháng)
- *    để ra firstGiaoVanDate; ĐV thứ i (i = 0..9) bắt đầu vào startYear = firstGiaoVanDate.getFullYear() + i * 10;
- *    Tuổi Mụ = startYear - baziBirthYear + 1.
+ * 2. Đồng bộ giờ sinh VN (UTC+7) sang múi giờ chuẩn của lunar-javascript (UTC+8: +1 giờ),
+ *    chỉ dùng 12 Tiết Lệnh (`getNextJie(false)` / `getPrevJie(false)`), bỏ qua 12 Trung Khí.
+ * 3. Quy đổi tỷ lệ 1:120: 4320p (3 ngày) = 1 năm, 360p (6 giờ) = 1 tháng, 12p = 1 ngày
+ *    (Math.round; cộng dồn >= 30 ngày -> tháng, >= 12 tháng -> năm).
+ * 4. Áp dụng nguyên tắc trừ 1 năm khởi đại vận (effectiveOffsetYears = Math.max(0, offsetYears - 1)),
+ *    cộng (effectiveOffsetYears, offsetMonths, offsetDays) vào ngày sinh dương lịch gốc (có clamp ngày cuối tháng).
+ * 5. Năm bắt đầu ĐV 1 = firstGiaoVanDate.getFullYear(); Tuổi mụ = startYear - baziBirthYear + 1.
  */
 export function calculateBaziDaiVanStart(
   lunar: any,
@@ -312,8 +233,8 @@ export function calculateBaziDaiVanStart(
   const isForward =
     (gender === 'male' && isYangYear) || (gender === 'female' && !isYangYear);
 
-  const jie = getAdjacentJieUtc7(birth, isForward);
-  const birthMs = Date.UTC(
+  // Đồng bộ giờ sinh VN (UTC+7) sang múi giờ chuẩn của lunar-javascript (UTC+8)
+  const birthUtc7Ms = Date.UTC(
     birth.year,
     birth.month - 1,
     birth.day,
@@ -321,29 +242,69 @@ export function calculateBaziDaiVanStart(
     birth.minute,
     birth.second
   );
+  const birthUtc8Ms = birthUtc7Ms + 60 * 60 * 1000;
+  const birthUtc8Date = new Date(birthUtc8Ms);
+  const lunarUtc8 = Solar.fromYmdHms(
+    birthUtc8Date.getUTCFullYear(),
+    birthUtc8Date.getUTCMonth() + 1,
+    birthUtc8Date.getUTCDate(),
+    birthUtc8Date.getUTCHours(),
+    birthUtc8Date.getUTCMinutes(),
+    birthUtc8Date.getUTCSeconds()
+  ).getLunar();
 
-  const diffMs = Math.abs(jie.msUtc7 - birthMs);
-  const totalDiffMinutes = Math.round(diffMs / 60000);
+  // Chỉ sử dụng chính xác 12 Tiết Lệnh (Jie), tuyệt đối không lấy Trung Khí (Qi)
+  const jieQi = isForward ? lunarUtc8.getNextJie(false) : lunarUtc8.getPrevJie(false);
+  const jqSolar = jieQi.getSolar();
+  const jqUtc8Ms = Date.UTC(
+    jqSolar.getYear(),
+    jqSolar.getMonth() - 1,
+    jqSolar.getDay(),
+    jqSolar.getHour(),
+    jqSolar.getMinute(),
+    jqSolar.getSecond()
+  );
+  const jqUtc7Date = new Date(jqUtc8Ms - 60 * 60 * 1000);
+  const jieKey = jieQi.getName();
+  const jieQiNameVi = JIE_NAME_VI[jieKey] || jieKey;
 
-  const diffDays = Math.floor(totalDiffMinutes / 1440);
-  const remMinAfterDays = totalDiffMinutes % 1440;
+  const exactDiffMinutes = Math.abs(jqUtc8Ms - birthUtc8Ms) / (1000 * 60);
+  const totalWholeMinutes = Math.floor(exactDiffMinutes);
+  const diffDays = Math.floor(totalWholeMinutes / (24 * 60));
+  const remMinAfterDays = totalWholeMinutes % (24 * 60);
   const diffHours = Math.floor(remMinAfterDays / 60);
   const diffMinutes = remMinAfterDays % 60;
 
-  const { offsetYears, offsetMonths, offsetDays } =
-    convertDiffMinutesToBaziOffset(totalDiffMinutes);
+  // Quy đổi tỷ lệ 1:120
+  let offsetYears = Math.floor(exactDiffMinutes / 4320);
+  const remAfterYears = exactDiffMinutes - offsetYears * 4320;
+  let offsetMonths = Math.floor(remAfterYears / 360);
+  const remAfterMonths = remAfterYears - offsetMonths * 360;
+  let offsetDays = Math.round(remAfterMonths / 12);
 
-  // Cộng trực tiếp (offsetYears, offsetMonths, offsetDays) theo lịch dương vào ngày sinh gốc (có clamp ngày cuối tháng)
-  const exactGiaoVan = addBaziOffsetSafe(birth, offsetYears, offsetMonths, offsetDays);
+  if (offsetDays >= 30) {
+    offsetMonths += Math.floor(offsetDays / 30);
+    offsetDays = offsetDays % 30;
+  }
+  if (offsetMonths >= 12) {
+    offsetYears += Math.floor(offsetMonths / 12);
+    offsetMonths = offsetMonths % 12;
+  }
+
+  // Nguyên tắc trừ 1 năm khởi đại vận theo repo Linh (clamp ngày cuối tháng để tránh tràn tháng 2 / tháng 30 ngày)
+  const effectiveOffsetYears = Math.max(0, offsetYears - 1);
+  const exactGiaoVan = addBaziOffsetSafe(birth, effectiveOffsetYears, offsetMonths, offsetDays);
   const firstGiaoVanDate = exactGiaoVan.date;
   const firstStartYear = exactGiaoVan.year;
   const firstStartMonth = exactGiaoVan.month;
   const firstStartDay = exactGiaoVan.day;
-  const giaoVanDateFormatted = `${String(firstStartDay).padStart(2, '0')}/${String(firstStartMonth).padStart(2, '0')}/${firstStartYear}`;
+  const pad2 = (n: number) => String(n).padStart(2, '0');
+  const giaoVanDateFormatted = `${pad2(firstStartDay)}/${pad2(firstStartMonth)}/${firstStartYear}`;
 
   const baziBirthYear = ym.baziBirthYear;
   const startAge = firstStartYear - baziBirthYear + 1;
   const startYearLastDigit = ((firstStartYear % 10) + 10) % 10;
+  const giaoVanNote = `Khởi vận ${offsetYears} tuổi ${offsetMonths} tháng ${offsetDays} ngày (trừ 1 năm) — Giao vận vào ngày ${giaoVanDateFormatted} (các năm có đuôi số ${startYearLastDigit} vào tháng ${pad2(firstStartMonth)})`;
 
   // Sinh đủ 10 Đại Vận (i = 0..9) nối tiếp từ Trụ Tháng theo chiều Thuận (+1) hoặc Nghịch (-1)
   const step = isForward ? 1 : -1;
@@ -357,7 +318,7 @@ export function calculateBaziDaiVanStart(
     // Clamp ngày (tránh lỗi 29/02 ở năm không nhuận)
     const maxDayInMonth = new Date(Date.UTC(sy, firstStartMonth, 0)).getUTCDate();
     const sd = Math.min(firstStartDay, maxDayInMonth);
-    const startDateFormatted = `${String(sd).padStart(2, '0')}/${String(firstStartMonth).padStart(2, '0')}/${sy}`;
+    const startDateFormatted = `${pad2(sd)}/${pad2(firstStartMonth)}/${sy}`;
     const sa = sy - baziBirthYear + 1;
     daYunList.push({
       index: i + 1,
@@ -380,24 +341,26 @@ export function calculateBaziDaiVanStart(
     yearZhi: ym.yearZhi,
     monthGan: ym.monthGan,
     monthZhi: ym.monthZhi,
-    jieQiKey: jie.key,
-    jieQiNameVi: jie.nameVi,
+    jieQiKey: jieKey,
+    jieQiNameVi,
     jieQiDateVn: {
-      year: jie.year,
-      month: jie.month,
-      day: jie.day,
-      hour: jie.hour,
-      minute: jie.minute,
+      year: jqUtc7Date.getUTCFullYear(),
+      month: jqUtc7Date.getUTCMonth() + 1,
+      day: jqUtc7Date.getUTCDate(),
+      hour: jqUtc7Date.getUTCHours(),
+      minute: jqUtc7Date.getUTCMinutes(),
     },
-    totalDiffMinutes,
+    totalDiffMinutes: exactDiffMinutes,
     diffDays,
     diffHours,
     diffMinutes,
     offsetYears,
     offsetMonths,
     offsetDays,
+    effectiveOffsetYears,
     firstGiaoVanDate,
     giaoVanDateFormatted,
+    giaoVanNote,
     startYearLastDigit,
     startYear: firstStartYear,
     startMonth: firstStartMonth,
