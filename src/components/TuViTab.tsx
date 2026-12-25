@@ -635,6 +635,28 @@ export const TuViTab: React.FC<TuViProps> = ({ onRequireApiKey }) => {
           return `- ${detailParts.join(' | ')}`;
         };
 
+        const describeElementRelation = (labelA: string, hanhA: string | undefined, labelB: string, hanhB: string | undefined) => {
+          if (!hanhA || !hanhB) return `- Ngũ hành ${labelA} ↔ ${labelB}: Chưa đủ dữ liệu hành cung.`;
+          if (hanhA === hanhB) {
+            return `- Ngũ hành ${labelA} (${hanhA}) ↔ ${labelB} (${hanhB}): Tỵ hòa đồng hành — dễ hiểu nhau nhưng khi cùng cố chấp dễ va chạm ngang sức.`;
+          }
+          const sinhMap: Record<string, string> = { Kim: 'Thủy', Thủy: 'Mộc', Mộc: 'Hỏa', Hỏa: 'Thổ', Thổ: 'Kim' };
+          const khacMap: Record<string, string> = { Kim: 'Mộc', Mộc: 'Thổ', Thổ: 'Thủy', Thủy: 'Hỏa', Hỏa: 'Kim' };
+          if (sinhMap[hanhA] === hanhB) {
+            return `- Ngũ hành ${labelA} (${hanhA}) sinh ${labelB} (${hanhB}): Tương sinh — ${labelA} tự nhiên bồi đắp, nhường nhịn hoặc hao sức lo cho ${labelB}.`;
+          }
+          if (sinhMap[hanhB] === hanhA) {
+            return `- Ngũ hành ${labelB} (${hanhB}) sinh ${labelA} (${hanhA}): Tương sinh — ${labelB} tự nhiên nâng đỡ, chăm lo hoặc tạo thuận lợi cho ${labelA}.`;
+          }
+          if (khacMap[hanhA] === hanhB) {
+            return `- Ngũ hành ${labelA} (${hanhA}) khắc ${labelB} (${hanhB}): Tương khắc — ${labelA} dễ chiếm thế chủ động, tạo áp lực hoặc bất đồng lên ${labelB}.`;
+          }
+          if (khacMap[hanhB] === hanhA) {
+            return `- Ngũ hành ${labelB} (${hanhB}) khắc ${labelA} (${hanhA}): Tương khắc — ${labelB} dễ tạo áp lực, kiểm soát hoặc khắc khẩu với ${labelA}.`;
+          }
+          return `- Ngũ hành ${labelA} (${hanhA}) ↔ ${labelB} (${hanhB}).`;
+        };
+
         const selfTargets = [
           { idx: menhIdx, label: 'Cung Mệnh (Bản thân đương số)' },
           { idx: tatIdx, label: 'Cung Tật Ách (Thân tâm/nội tại đương số)' },
@@ -643,37 +665,66 @@ export const TuViTab: React.FC<TuViProps> = ({ onRequireApiKey }) => {
           { idx: dienIdx, label: 'Cung Điền Trạch (Nhà cửa/tổ ấm chung)' },
           { idx: phuTheIdx, label: `Cung Phu Thê (Hôn nhân với ${spouseRole})` },
         ];
+        const selfTargetsExcept = (excludeIdx: number) => selfTargets.filter((t) => t.idx !== excludeIdx);
 
         const menhCellObj = menhIdx >= 0 ? activeChartData.cells[menhIdx] : null;
         const pmCellObj = phuMauIdx >= 0 ? activeChartData.cells[phuMauIdx] : null;
         const hdCellObj = huynhDeIdx >= 0 ? activeChartData.cells[huynhDeIdx] : null;
         const ttCellObj = tuTucIdx >= 0 ? activeChartData.cells[tuTucIdx] : null;
+        const ptCellObj = phuTheIdx >= 0 ? activeChartData.cells[phuTheIdx] : null;
         const tbCellObj = taiIdx >= 0 ? activeChartData.cells[taiIdx] : null;
         const taCellObj = tatIdx >= 0 ? activeChartData.cells[tatIdx] : null;
         const dtCellObj = dienIdx >= 0 ? activeChartData.cells[dienIdx] : null;
 
         return [
-          `[A] ÁNH XẠ LẬP THÁI CỰC CHUẨN CHO 3 NGƯỜI ${spouseRole.toUpperCase()} (Nghịch hành từng cung từ Phu Thê; cấm nhầm sang Nô Bộc/Quan Lộc):`,
+          `[A] ÁNH XẠ LẬP THÁI CỰC CHUẨN CHO 3 NGƯỜI ${spouseRole.toUpperCase()} ↔ ĐƯƠNG SỐ (Nghịch hành từng cung từ Phu Thê; cấm nhầm sang Nô Bộc/Quan Lộc):`,
           `- Người ${spouseRole} thứ nhất (Cung Phu Thê gốc — trục chính quán xuyến hôn nhân): ${describePalaceCore(phuTheIdx)} | Xung chiếu: ${describePalaceCore(quanIdx)} | Khí số hôn nhân (Phúc Đức): ${describePalaceCore(phucIdx)}`,
-          describeDirectedPhiHoa(phuTheIdx, `Cung Phu Thê (Người ${spouseRole} thứ 1)`, selfTargets),
+          describeElementRelation('Đương số (Mệnh)', menhCellObj?.cungHanh, `Người ${spouseRole} thứ 1 (Phu Thê)`, ptCellObj?.cungHanh),
+          describeDirectedPhiHoa(phuTheIdx, `Cung Phu Thê (Người ${spouseRole} thứ 1 → Đương số)`, selfTargetsExcept(phuTheIdx)),
+          describeDirectedPhiHoa(menhIdx, `Cung Mệnh (Đương số → Người ${spouseRole} thứ 1)`, [
+            { idx: phuTheIdx, label: `Cung Phu Thê (Người ${spouseRole} thứ 1)` },
+          ]),
           `- Người ${spouseRole} thứ hai (Cung Tử Tức — nghịch 1 cung từ Phu Thê, Đào Hoa vị/nhân duyên thứ 2): ${describePalaceCore(tuTucIdx)}`,
-          describeDirectedPhiHoa(tuTucIdx, `Cung Tử Tức (Người ${spouseRole} thứ 2)`, selfTargets),
+          describeElementRelation('Đương số (Mệnh)', menhCellObj?.cungHanh, `Người ${spouseRole} thứ 2 (Tử Tức)`, ttCellObj?.cungHanh),
+          describeDirectedPhiHoa(tuTucIdx, `Cung Tử Tức (Người ${spouseRole} thứ 2 → Đương số)`, selfTargetsExcept(tuTucIdx)),
+          describeDirectedPhiHoa(menhIdx, `Cung Mệnh (Đương số → Người ${spouseRole} thứ 2)`, [
+            { idx: tuTucIdx, label: `Cung Tử Tức (Người ${spouseRole} thứ 2)` },
+          ]),
           `- Người ${spouseRole} thứ ba (Cung Tài Bạch — nghịch 2 cung từ Phu Thê = Phu Thê của Phu Thê): ${describePalaceCore(taiIdx)}`,
-          describeDirectedPhiHoa(taiIdx, `Cung Tài Bạch (Người ${spouseRole} thứ 3)`, selfTargets),
+          describeElementRelation('Đương số (Mệnh)', menhCellObj?.cungHanh, `Người ${spouseRole} thứ 3 (Tài Bạch)`, tbCellObj?.cungHanh),
+          describeDirectedPhiHoa(taiIdx, `Cung Tài Bạch (Người ${spouseRole} thứ 3 → Đương số)`, selfTargetsExcept(taiIdx)),
+          describeDirectedPhiHoa(menhIdx, `Cung Mệnh (Đương số → Người ${spouseRole} thứ 3)`, [
+            { idx: taiIdx, label: `Cung Tài Bạch (Người ${spouseRole} thứ 3)` },
+          ]),
           ``,
-          `[B] ÁNH XẠ LẬP THÁI CỰC CHUẨN CHO GIA THẾ & CHA MẸ ${spouseRole.toUpperCase()} (Đặt Cung Phu Thê làm Mệnh của ${spouseRole}):`,
+          `[B] ÁNH XẠ LẬP THÁI CỰC CHUẨN CHO GIA THẾ, CHA MẸ ${spouseRole.toUpperCase()} ↔ ĐƯƠNG SỐ & CHA MẸ ${spouseRole.toUpperCase()} ↔ NHAU (Đặt Cung Phu Thê làm Mệnh của ${spouseRole}):`,
           `- Gia thế / Gia sản gốc ${spouseSide} = Cung Phụ Mẫu (Điền Trạch của Phu Thê: ${pmCellObj?.canChi || ''}, hành ${pmCellObj?.cungHanh || ''}): ${describePalaceCore(phuMauIdx)} (kết hợp Cung Huynh Đệ là Phụ Mẫu của Phu Thê và Cung Mệnh là Phúc Đức của Phu Thê).`,
           `1. TUYẾN TƯƠNG TÁC GIỮA ${fatherInLawRole.toUpperCase()} (Cung Huynh Đệ — Phụ Mẫu của Phu Thê: ${hdCellObj?.canChi || ''}, hành ${hdCellObj?.cungHanh || ''}) ↔ ĐƯƠNG SỐ (Cung Mệnh: ${menhCellObj?.canChi || ''}, hành ${menhCellObj?.cungHanh || ''}):`,
-          describeDirectedPhiHoa(huynhDeIdx, `Cung Huynh Đệ (${fatherInLawRole} / song thân chung ${spouseSide})`, selfTargets),
+          describeElementRelation(fatherInLawRole, hdCellObj?.cungHanh, 'Đương số (Mệnh)', menhCellObj?.cungHanh),
+          describeDirectedPhiHoa(huynhDeIdx, `Cung Huynh Đệ (${fatherInLawRole} / song thân chung ${spouseSide})`, selfTargetsExcept(huynhDeIdx)),
           describeDirectedPhiHoa(menhIdx, `Cung Mệnh (Đương số)`, [
             { idx: huynhDeIdx, label: `Cung Huynh Đệ (${fatherInLawRole})` },
           ]),
           `2. TUYẾN TƯƠNG TÁC GIỮA ${motherInLawRole.toUpperCase()} (Cung Tử Tức — Phu Thê của Huynh Đệ / Mẫu vị của Phu Thê: ${ttCellObj?.canChi || ''}, hành ${ttCellObj?.cungHanh || ''}) ↔ ĐƯƠNG SỐ (Cung Mệnh: ${menhCellObj?.canChi || ''}, hành ${menhCellObj?.cungHanh || ''}):`,
-          describeDirectedPhiHoa(tuTucIdx, `Cung Tử Tức (${motherInLawRole})`, selfTargets),
+          describeElementRelation(motherInLawRole, ttCellObj?.cungHanh, 'Đương số (Mệnh)', menhCellObj?.cungHanh),
+          describeDirectedPhiHoa(tuTucIdx, `Cung Tử Tức (${motherInLawRole})`, selfTargetsExcept(tuTucIdx)),
           describeDirectedPhiHoa(menhIdx, `Cung Mệnh (Đương số)`, [
             { idx: tuTucIdx, label: `Cung Tử Tức (${motherInLawRole})` },
           ]),
-          `3. TỔ ẤM CHUNG & CHUYỆN Ở CHUNG / Ở RIÊNG (Cung Điền Trạch gốc: ${dtCellObj?.canChi || ''}, hành ${dtCellObj?.cungHanh || ''}) ↔ ĐƯƠNG SỐ:`,
+          `3. TUYẾN TƯƠNG TÁC GIỮA ${fatherInLawRole.toUpperCase()} ↔ ${motherInLawRole.toUpperCase()} (Cung Huynh Đệ ↔ Cung Tử Tức, gắn với mái nhà gốc ${spouseSide} tại Cung Phụ Mẫu và tác động lên Cung Phu Thê):`,
+          describeElementRelation(fatherInLawRole, hdCellObj?.cungHanh, motherInLawRole, ttCellObj?.cungHanh),
+          describeDirectedPhiHoa(huynhDeIdx, `Cung Huynh Đệ (${fatherInLawRole} → ${motherInLawRole} & gia đình gốc)`, [
+            { idx: tuTucIdx, label: `Cung Tử Tức (${motherInLawRole})` },
+            { idx: phuMauIdx, label: `Cung Phụ Mẫu (Mái nhà gốc ${spouseSide})` },
+            { idx: phuTheIdx, label: `Cung Phu Thê (Con ruột của họ / ${spouseRole} đương số)` },
+          ]),
+          describeDirectedPhiHoa(tuTucIdx, `Cung Tử Tức (${motherInLawRole} → ${fatherInLawRole} & gia đình gốc)`, [
+            { idx: huynhDeIdx, label: `Cung Huynh Đệ (${fatherInLawRole})` },
+            { idx: phuMauIdx, label: `Cung Phụ Mẫu (Mái nhà gốc ${spouseSide})` },
+            { idx: phuTheIdx, label: `Cung Phu Thê (Con ruột của họ / ${spouseRole} đương số)` },
+          ]),
+          `- Tham chiếu thêm độ sáng/tối Nhật Nguyệt (chuẩn Tân Biên): ${activeChartData?.nhatNguyetPositions || 'Chưa xác định'}.`,
+          `4. TỔ ẤM CHUNG & CHUYỆN Ở CHUNG / Ở RIÊNG (Cung Điền Trạch gốc: ${dtCellObj?.canChi || ''}, hành ${dtCellObj?.cungHanh || ''}) ↔ ĐƯƠNG SỐ:`,
           describeDirectedPhiHoa(dienIdx, `Cung Điền Trạch (Tổ ấm chung sau hôn nhân)`, [
             { idx: menhIdx, label: 'Cung Mệnh (Đương số)' },
             { idx: phuTheIdx, label: 'Cung Phu Thê' },
@@ -681,43 +732,50 @@ export const TuViTab: React.FC<TuViProps> = ({ onRequireApiKey }) => {
             { idx: tuTucIdx, label: `Cung Tử Tức (${motherInLawRole} / Con cái)` },
           ]),
           ``,
-          `[C] ÁNH XẠ LẬP THÁI CỰC CHUẨN CHO TÍNH CÁCH & TƯƠNG TÁC CON CÁI (Tổng quan & Từng người con — nghịch hành từng cung từ Tử Tức):`,
+          `[C] ÁNH XẠ LẬP THÁI CỰC CHUẨN CHO TÍNH CÁCH & TƯƠNG TÁC HAI CHIỀU CON CÁI ↔ ĐƯƠNG SỐ (Tổng quan & Từng người con — nghịch hành từng cung từ Tử Tức):`,
           `1. CON THỨ NHẤT (Con cả / Tổng quan đường con cái — Cung Tử Tức: ${ttCellObj?.canChi || ''}, hành ${ttCellObj?.cungHanh || ''}): ${describePalaceCore(tuTucIdx)}`,
-          describeDirectedPhiHoa(tuTucIdx, `Cung Tử Tức (Con thứ nhất / Con cái nói chung)`, selfTargets),
-          describeDirectedPhiHoa(menhIdx, `Cung Mệnh (Đương số đối với Con cái)`, [
+          describeElementRelation('Đương số (Mệnh)', menhCellObj?.cungHanh, 'Con thứ nhất (Tử Tức)', ttCellObj?.cungHanh),
+          describeDirectedPhiHoa(tuTucIdx, `Cung Tử Tức (Con thứ nhất / Con cái nói chung → Đương số)`, selfTargetsExcept(tuTucIdx)),
+          describeDirectedPhiHoa(menhIdx, `Cung Mệnh (Đương số → Con cái)`, [
             { idx: tuTucIdx, label: 'Cung Tử Tức (Con thứ nhất / Con cái)' },
             { idx: taiIdx, label: 'Cung Tài Bạch (Con thứ hai)' },
             { idx: tatIdx, label: 'Cung Tật Ách (Con thứ ba)' },
           ]),
           `2. CON THỨ HAI (Thai thứ hai = Huynh Đệ của Con thứ 1 — Cung Tài Bạch: ${tbCellObj?.canChi || ''}, hành ${tbCellObj?.cungHanh || ''}): ${describePalaceCore(taiIdx)}`,
-          describeDirectedPhiHoa(taiIdx, `Cung Tài Bạch (Con thứ hai)`, [
-            { idx: menhIdx, label: 'Cung Mệnh (Đương số)' },
-            { idx: phucIdx, label: 'Cung Phúc Đức' },
-            { idx: dienIdx, label: 'Cung Điền Trạch' },
-          ]),
+          describeElementRelation('Đương số (Mệnh)', menhCellObj?.cungHanh, 'Con thứ hai (Tài Bạch)', tbCellObj?.cungHanh),
+          describeDirectedPhiHoa(taiIdx, `Cung Tài Bạch (Con thứ hai → Đương số)`, selfTargetsExcept(taiIdx)),
           `3. CON THỨ BA (Thai thứ ba = Huynh Đệ của Con thứ 2 — Cung Tật Ách: ${taCellObj?.canChi || ''}, hành ${taCellObj?.cungHanh || ''}): ${describePalaceCore(tatIdx)}`,
-          describeDirectedPhiHoa(tatIdx, `Cung Tật Ách (Con thứ ba)`, [
-            { idx: menhIdx, label: 'Cung Mệnh (Đương số)' },
-            { idx: phucIdx, label: 'Cung Phúc Đức' },
-            { idx: dienIdx, label: 'Cung Điền Trạch' },
-          ]),
+          describeElementRelation('Đương số (Mệnh)', menhCellObj?.cungHanh, 'Con thứ ba (Tật Ách)', taCellObj?.cungHanh),
+          describeDirectedPhiHoa(tatIdx, `Cung Tật Ách (Con thứ ba → Đương số)`, selfTargetsExcept(tatIdx)),
           ``,
-          `[D] ÁNH XẠ LẬP THÁI CỰC & PHI HÓA CHO CHA MẸ RUỘT CỦA ĐƯƠNG SỐ (Phụ Mẫu = Cha; Huynh Đệ = Phu Thê của Phụ Mẫu = Mẹ):`,
+          `[D] ÁNH XẠ LẬP THÁI CỰC & PHI HÓA HAI CHIỀU CHO CHA MẸ RUỘT CỦA ĐƯƠNG SỐ & CHA ↔ MẸ RUỘT (Phụ Mẫu = Cha; Huynh Đệ = Phu Thê của Phụ Mẫu = Mẹ):`,
           `- Vị trí sao Nhật Nguyệt (chuẩn Tân Biên): ${activeChartData?.nhatNguyetPositions || 'Chưa xác định'}.`,
+          describeElementRelation('Cha ruột (Phụ Mẫu)', pmCellObj?.cungHanh, 'Mẹ ruột (Huynh Đệ)', hdCellObj?.cungHanh),
+          describeElementRelation('Cha ruột (Phụ Mẫu)', pmCellObj?.cungHanh, 'Đương số (Mệnh)', menhCellObj?.cungHanh),
+          describeElementRelation('Mẹ ruột (Huynh Đệ)', hdCellObj?.cungHanh, 'Đương số (Mệnh)', menhCellObj?.cungHanh),
           `- Cha ruột (Cung Phụ Mẫu: ${pmCellObj?.canChi || ''}, hành ${pmCellObj?.cungHanh || ''}, tham chiếu sao Thái Dương): ${describePalaceCore(phuMauIdx)}`,
           describeDirectedPhiHoa(phuMauIdx, 'Cung Phụ Mẫu (Cha ruột)', [
-            ...selfTargets,
-            { idx: huynhDeIdx, label: 'Cung Huynh Đệ (Mẹ ruột — tương tác Cha ↔ Mẹ)' },
+            ...selfTargetsExcept(phuMauIdx),
+            { idx: huynhDeIdx, label: 'Cung Huynh Đệ (Mẹ ruột — tương tác Cha → Mẹ)' },
           ]),
           `- Mẹ ruột (Cung Huynh Đệ — Mẫu vị: ${hdCellObj?.canChi || ''}, hành ${hdCellObj?.cungHanh || ''}, tham chiếu sao Thái Âm): ${describePalaceCore(huynhDeIdx)}`,
           describeDirectedPhiHoa(huynhDeIdx, 'Cung Huynh Đệ (Mẹ ruột)', [
-            ...selfTargets,
-            { idx: phuMauIdx, label: 'Cung Phụ Mẫu (Cha ruột — tương tác Mẹ ↔ Cha)' },
+            ...selfTargetsExcept(huynhDeIdx),
+            { idx: phuMauIdx, label: 'Cung Phụ Mẫu (Cha ruột — tương tác Mẹ → Cha)' },
           ]),
           describeDirectedPhiHoa(menhIdx, 'Cung Mệnh (Đương số đối với Cha Mẹ ruột)', [
             { idx: phuMauIdx, label: 'Cung Phụ Mẫu (Cha ruột)' },
             { idx: huynhDeIdx, label: 'Cung Huynh Đệ (Mẹ ruột)' },
           ]),
+          ``,
+          `[E] DANH MỤC 7 MỐI TƯƠNG TÁC LỤC THÂN HAI CHIỀU BẮT BUỘC PHÂN TÍCH (CẤM BỎ SÓT CẶP NÀO):`,
+          `1. Cha ruột ↔ Mẹ ruột: Cung Phụ Mẫu (${pmCellObj?.canChi || ''}, ${pmCellObj?.cungHanh || ''}) ↔ Cung Huynh Đệ (${hdCellObj?.canChi || ''}, ${hdCellObj?.cungHanh || ''}) + Nhật/Nguyệt.`,
+          `2. Cha ruột ↔ Đương số: Cung Phụ Mẫu ↔ Cung Mệnh / Tật / Phúc / Tài / Điền.`,
+          `3. Mẹ ruột ↔ Đương số: Cung Huynh Đệ (Mẫu vị) ↔ Cung Mệnh / Tật / Phúc / Tài / Điền.`,
+          `4. Con cái ↔ Đương số: Cung Tử Tức (Con 1), Tài Bạch (Con 2), Tật Ách (Con 3) ↔ Cung Mệnh / Tật / Phúc / Tài / Điền.`,
+          `5. Phối ngẫu (${spouseRole}) ↔ Đương số: Cung Phu Thê (Người 1), Tử Tức (Người 2), Tài Bạch (Người 3) ↔ Cung Mệnh / Tật / Phúc / Tài / Điền.`,
+          `6. Cha mẹ phối ngẫu ↔ Đương số: Cung Huynh Đệ (${fatherInLawRole}) & Cung Tử Tức (${motherInLawRole}) ↔ Cung Mệnh / Tật / Phúc / Tài / Điền / Phu Thê.`,
+          `7. ${fatherInLawRole} ↔ ${motherInLawRole}: Cung Huynh Đệ ↔ Cung Tử Tức (gắn với Cung Phụ Mẫu là mái nhà gốc ${spouseSide} & Cung Phu Thê).`,
         ].join('\n');
       })();
 
@@ -800,7 +858,7 @@ QUY TẮC PHÂN TÍCH HAI MẶT TỐT VÀ XẤU (CỰC KỲ QUAN TRỌNG):
   + **Mặt xấu (Luận bài bản, dài và sâu sắc)**: Thói hư tật xấu, nhược điểm chí tử, xung đột, khoảng cách, hiểm họa, đau ốm, mâu thuẫn hay các rủi ro, trắc trở.
 
 QUY TẮC LUẬN GIẢI GIA ĐÌNH VÀ NGƯỜI PHỐI NGẪU THEO CHUẨN LẬP THÁI CỰC TỬ VI (CỰC KỲ QUAN TRỌNG — YÊU CẦU LUẬN RẤT DÀI, ĐA CHIỀU & DỄ NHẬN DIỆN THỰC TẾ):
-Toàn bộ thông tin về 3 người ${spouseRole}, gia thế ${spouseSide} và ${fatherInLawRole.toLowerCase()}/${motherInLawRole.toLowerCase()} PHẢI được gộp chung vào mục luận giải "CUNG PHU THÊ". KHÔNG ĐƯỢC chèn thông tin về người ${spouseRole} hay ${spouseFamilyRole} vào các cung riêng biệt khác (như Phụ Mẫu, Điền Trạch, Quan Lộc, Nô Bộc, Tài Bạch, Tử Tức, Huynh Đệ của đương số).
+Toàn bộ thông tin về 3 người ${spouseRole}, gia thế ${spouseSide} và ${fatherInLawRole.toLowerCase()}/${motherInLawRole.toLowerCase()} PHẢI được gộp chung vào mục luận giải "CUNG PHU THÊ". KHÔNG ĐƯỢC chèn thông tin về người ${spouseRole} hay ${spouseFamilyRole} vào các cung riêng biệt khác (như Phụ Mẫu, Điền Trạch, Quan Lộc, Nô Bộc, Tài Bạch, Tử Tức, Huynh Đệ của đương số) — **ngoại trừ** mục tổng hợp chuyên biệt **"PHÂN TÍCH CHUYÊN SÂU 7 MỐI TƯƠNG TÁC LỤC THÂN HAI CHIỀU"**.
 YÊU CẦU BẮT BUỘC VỀ ĐỘ SÂU & ĐỘ DÀI: Mỗi nhân vật (từng người ${spouseRole} và từng người ${fatherInLawRole.toLowerCase()}/${motherInLawRole.toLowerCase()}) PHẢI được khắc họa cực kỳ sống động, sắc nét như một **hồ sơ nhận diện thực tế** gồm **ít nhất 7–9 câu phức giàu chi tiết** (hoặc đoạn văn dài kết hợp các tiểu mục rõ ý), khai thác tối đa chính tinh, phụ tinh, độ đắc/hãm, Tuần/Triệt, Tam Hợp, Xung Chiếu, Nhị Hợp và bảng Phi Hóa Lục Thân đã tính sẵn. TUYỆT ĐỐI KHÔNG viết chung chung kiểu "xinh đẹp/tốt tính/nóng tính" — phải mô tả rõ **dấu hiệu nhận biết ngoài đời**.
 **HÃY THÊM MỘT CÂU GHI CHÚ RÕ RÀNG VÀO ĐẦU PHẦN NÀY LÀ: "Ghi chú học thuật: Việc luận giải 3 người ${spouseRole.toLowerCase()} theo phép Lập Thái Cực nghịch hành của Bắc Phái Phi Tinh (Phu Thê → Tử Tức → Tài Bạch) không bắt buộc đương số phải cưới tới 3 lần. Đây là 3 cung vị tham khảo tượng trưng cho 3 mẫu hình đối tượng/mối duyên sâu sắc mà đương số dễ gắn bó (người thương sâu đậm tiền hôn nhân, người bạn đời chính thức, hoặc người tái hôn nếu lá số có dấu hiệu đứt gãy). Còn khi xét việc có ly hôn/tái hôn thực tế và dung mạo người tái hôn, cần đối chiếu ưu tiên theo cả Nam Phái: Cung Phu Thê gốc + Cung Phúc Đức (khí số hôn nhân) + Cung Phu Thê của Đại Vận/Lưu Niên."**:
 - **Người ${spouseRole} thứ nhất (dựa vào Cung Phu Thê — trục gốc quán xuyến hôn nhân chính; Xung chiếu Quan Lộc, Tam hợp Phúc Đức – Thiên Di, Nhị hợp)**: Khắc họa sâu sắc đủ **6 lớp nhận diện**:
@@ -825,6 +883,7 @@ YÊU CẦU BẮT BUỘC VỀ ĐỘ SÂU & ĐỘ DÀI: Mỗi nhân vật (từng 
   (3) *Tư duy tiền bạc, gia phong & quan điểm nuôi dạy cháu/chuyện nhà cửa*: tiết kiệm hay xởi lởi, thích can dự việc bếp núc/chi tiêu/nuôi dạy con của đôi trẻ tới mức nào.
   (4) *Tương tác 2 chiều với đương số (dựa tuyến Phi Hóa Tử Tức ↔ Mệnh/Tật/Phúc/Điền/Phu Thê)*: chiều ${motherInLawRole} đối với đương số (xem như con ruột, đỡ đần trông cháu/chăm gia đình hay hay soi mói, khắc khẩu, tạo áp lực ngầm, thiên vị con ruột) **và** chiều đương số đối lại (dễ tâm sự, hợp tính, gần gũi hay thấy ngột ngạt, giữ kẽ, dễ va chạm nếp sống).
   (5) *Đánh giá chuyện **sống chung hay ở riêng** với ${spouseFamilyRole}* (dựa trên Cung Điền Trạch là tổ ấm chung và Phi Hóa tuyến Huynh/Tử/Điền ↔ Mệnh/Phúc) **kèm cách ứng xử khéo léo** để vừa giữ hiếu đạo vừa bảo vệ hạnh phúc riêng.
+- **Tương tác giữa ${fatherInLawRole} và ${motherInLawRole} với nhau (dựa trên tuyến Phi Hóa Huynh Đệ ↔ Tử Tức, Ngũ hành hai cung, Cung Phụ Mẫu [mái nhà gốc ${spouseSide}] và độ sáng/tối Nhật Nguyệt)**: Luận thật sâu tối thiểu **6–8 câu phức** về: (1) mức độ hòa hợp, đồng lòng hay khắc khẩu/bằng mặt không bằng lòng; (2) ai là người nắm quyền quyết định tiếng nói trong nhà ${spouseSide} (tiền bạc, họ hàng, việc lớn nhỏ); (3) cách hai người phối hợp hoặc đụng độ về tính khí, nếp sinh hoạt, chuyện nuôi dạy con cái; (4) bầu không khí mái nhà gốc ${spouseSide} (êm ấm, kỷ luật hay căng thẳng ngầm) đã ảnh hưởng thế nào đến tâm lý, cách yêu và thói quen ứng xử của ${spouseRole}; và (5) **cách đương số giữ thế cân bằng trung lập**, tránh bị kẹt giữa hai luồng ý kiến của ${fatherInLawRole} và ${motherInLawRole}.
 (Các cung Phụ Mẫu, Điền Trạch, Quan Lộc, Nô Bộc, Tài Bạch, Huynh Đệ, Tử Tức của đương số chỉ luận đúng vai trò cho đương số, TUYỆT ĐỐI không nhắc đến người ${spouseRole} hay gia đình ${spouseRole}).
 
 QUY TẮC LUẬN GIẢI CUNG TỬ TỨC: TÍNH CÁCH CON CÁI (TỔNG QUAN & TỪNG NGƯỜI CON THEO LẬP THÁI CỰC) VÀ TƯƠNG TÁC HAI CHIỀU CON CÁI ↔ ĐƯƠNG SỐ (BẮT BUỘC):
@@ -855,7 +914,7 @@ Khi luận giải cung Phụ Mẫu (ở bất kỳ bài luận 12 cung hay câu 
   (3) *Tài vận, khả năng quán xuyến & công việc*: Mẹ giỏi giữ tiền/quản nội trợ hay năng động bươn chải xã hội, có lộc tài/bất động sản hay vất vả lo toan cho gia đình suốt thời gian dài?
   (4) *Tương tác hai chiều giữa Mẹ với Đương số (dựa Phi Hóa Mệnh ↔ Huynh Đệ)*: Mẹ bao bọc, chiều chuộng, đồng hành tâm lý hay đặt nhiều nỗi lo/kỳ vọng lên đương số? Đương số đối với Mẹ có hợp tính, gần gũi sẻ chia, là chỗ dựa của Mẹ hay dễ xung đột lời nói, cảm thấy ngột ngạt, sớm sống xa?
   (5) *Lời khuyên ứng xử & chăm lo tinh thần/sức khỏe cho Mẹ*: cách giúp Mẹ an tâm, bớt lo nghĩ và giữ hòa khí bền chặt.
-- **Mối quan hệ giữa Cha và Mẹ với nhau (dựa tương tác Phụ Mẫu ↔ Huynh Đệ & Nhật/Nguyệt sáng tối)**: Luận rõ hai người đồng lòng nhường nhịn, bổ trợ nhau hay trái tính, ai là người nắm quyền/làm chủ tiếng nói, dễ bất đồng ở chuyện gì (tiền bạc, họ hàng, cách dạy con hay nóng nảy giao tiếp).
+- **Mối quan hệ giữa Cha và Mẹ ruột với nhau (dựa tương tác Phi Hóa Phụ Mẫu ↔ Huynh Đệ, Ngũ hành hai cung & Nhật/Nguyệt sáng tối)**: Luận thật sâu tối thiểu **6–8 câu phức** về: (1) mức độ hòa hợp tình cảm, sự nhường nhịn/bổ trợ hay khác biệt tính khí; (2) ai là người nắm quyền quyết định/giữ tiếng nói chính trong nhà và ai lo phần hậu phương, chi tiêu; (3) những chủ đề dễ bất đồng nhất giữa Cha và Mẹ (tiền bạc, họ hàng hai bên, cách dạy con, cái tôi hay cách giao tiếp khi nóng giận); (4) bầu không khí giữa Cha và Mẹ đã hình thành ký ức tuổi thơ và quan niệm tình cảm/hôn nhân của đương số ra sao; và (5) gợi ý cách đương số làm cầu nối mềm dẻo giữa Cha và Mẹ (không thiên lệch một bên).
 - **Luận giải hai chiều về Hình Khắc & Các trường hợp thực tế KHÔNG mất sớm như lá số (BẮT BUỘC)**: Khi thấy các bộ sao báo hiệu cha hoặc mẹ bị hình khắc mạnh / nguy cơ mất sớm, bạn BẮT BUỘC phải phân tích song song cả 2 chiều: (1) Tượng báo nguy cơ trên lá số là gì, và (2) **Những trường hợp nào trong thực tế khiến cha/mẹ KHÔNG bị mất sớm như lá số** (như sống xa nhau từ sớm, khắc khẩu bất đồng tư tưởng, cha mẹ ly hôn/ly thân, nhận cha mẹ nuôi/bán khoán, cha mẹ làm nghề Hình-Sát như y dược/quân đội/kỹ thuật, hoặc hạn sát tinh đã ứng vào mổ xẻ/bệnh tật/biến cố tài chính thay cho tính mạng).
 Hãy viết thấu đáo, chỉ tập trung vào Cha và Mẹ ruột, không lan man sang chủ đề ${spouseFamilyRole} hay Điền Trạch ở phần này để tránh trùng lặp thông tin với Cung Điền Trạch. Sử dụng các tinh hiệu đắc hãm đầy đủ, bảo đảm xuống hàng và ngắt dòng rõ rệt dễ nhìn.
 
@@ -915,6 +974,24 @@ Trong Tử Vi Thực Chứng, một tổ hợp sao "Hình Khắc Lục Thân" tr
 
 👉 YÊU CẦU BẮT BUỘC KHI VIẾT BÀI LUẬN: Bất cứ khi nào bạn nhận thấy Cung Phụ Mẫu hoặc Cung Huynh Đệ có dấu hiệu hình khắc/nguy cơ mất sớm, bạn TUYỆT ĐỐI KHÔNG ĐƯỢC kết luận một chiều là "chắc chắn mất sớm (100%)". Bạn BẮT BUỘC phải lập một mục riêng hoặc đoạn phân tích rõ ràng mang tên **"Các trường hợp thực tế không xảy ra mất sớm như lá số (Cơ chế chuyển hóa & ứng nghiệm thực tế)"** để giải thích đầy đủ 5-6 trường hợp trên cho đương số đối chiếu khách quan, khoa học và nhân văn nhất!
 
+QUY TẮC PHÂN TÍCH CHUYÊN SÂU 7 MỐI TƯƠNG TÁC LỤC THÂN HAI CHIỀU (BẮT BUỘC ĐỦ 7 CẶP — CỰC KỲ CHI TIẾT, KHÔNG VIẾT CHUNG CHUNG):
+Dựa **trực tiếp** vào dữ liệu đã tính sẵn ở các mục **[A]–[E]** bên dưới (cùng chính tinh, phụ tinh, độ đắc/hãm, Tuần/Triệt, Ngũ Hành cung vị và bảng Phi Hóa Tứ Hóa từng chiều), bạn BẮT BUỘC phải xây dựng mục chuyên biệt **"PHÂN TÍCH CHUYÊN SÂU 7 MỐI TƯƠNG TÁC LỤC THÂN HAI CHIỀU"** gồm đầy đủ **7 tiểu mục tách biệt**. Ở **mỗi cặp**, PHẢI viết tối thiểu **7–10 câu phức giàu chi tiết thực tế** (KHÔNG gạch đầu dòng cụt lủn), đi đủ **6 trục phân tích**:
+  (a) **Chiều A → B** (cách bên A yêu thương, nâng đỡ, kỳ vọng, chi phối hay gây áp lực lên bên B — chỉ đích danh sao Phi Hóa Lộc/Quyền/Khoa/Kỵ, Tự Hóa nếu có);
+  (b) **Chiều B → A** (cách bên B tiếp nhận, đáp trả, nhường nhịn, phản kháng, biết ơn hay tạo gánh nặng ngược lại);
+  (c) **Ngũ Hành cung vị & Điểm hòa hợp / bổ trợ** (bên nào tự nhiên sinh/nhường bên nào, ở đâu hai bên hiểu và bù đắp cho nhau tốt nhất);
+  (d) **Điểm xung đột ngầm & Dấu hiệu nhận biết ngoài đời** (nói chuyện dễ vướng chủ đề gì, tiền bạc, cái tôi, kiểm soát, ghen tuông, khoảng cách thế hệ hay im lặng chiến tranh lạnh ra sao);
+  (e) **Tác động dây chuyền lên gia đạo / tài chính / tâm lý / hôn nhân** (hệ quả thực tế sau 3–10 năm chung sống hoặc gắn bó);
+  (f) **Cách ứng xử & hóa giải cụ thể** (nói gì, tránh gì, đặt ranh giới nào để giữ hòa khí bền chặt).
+7 cặp BẮT BUỘC phải có mặt đầy đủ:
+1. **Cha ruột ↔ Mẹ ruột** (Phụ Mẫu ↔ Huynh Đệ [Mẫu vị] + Nhật/Nguyệt): mức độ đồng lòng/nhường nhịn, ai nắm quyền quyết định, mâu thuẫn điển hình, ảnh hưởng tới ký ức tuổi thơ của đương số.
+2. **Cha ruột ↔ Đương số** (Phụ Mẫu ↔ Mệnh/Tật/Phúc/Tài/Điền): tình cảm, kỳ vọng, trợ lực học hành/công danh/tài chính, khắc khẩu hay xa cách, cách báo hiếu đúng tâm lý Cha.
+3. **Mẹ ruột ↔ Đương số** (Huynh Đệ [Mẫu vị] ↔ Mệnh/Tật/Phúc/Tài/Điền): sự bao bọc/lo lắng của Mẹ, ranh giới tâm lý, điểm hợp tính hay ngột ngạt/kiểm soát, cách giúp Mẹ an tâm.
+4. **Con cái của đương số ↔ Đương số** (Tổng quan + **tách rõ từng người con**: Con 1 = Tử Tức, Con 2 = Tài Bạch, Con 3 = Tật Ách ↔ Mệnh/Tật/Phúc/Tài/Điền; ghi chú chỉ đối chiếu đúng số con thực tế): phong cách nuôi dạy của đương số, độ hiếu thuận/gắn kết/khắc khẩu của từng con và hậu vận dựa vào con.
+5. **Người ${spouseRole} ↔ Đương số** (Tách rõ **Người 1 = Phu Thê** làm trục chính, cùng **Người 2 = Tử Tức** và **Người 3 = Tài Bạch** ↔ Mệnh/Tật/Phúc/Tài/Điền; ghi chú chuẩn Bắc Phái Phi Tinh & Nam Phái): cách yêu, phân công quyền lực/tài chính, kiểu ghen tuông/xử lý xung đột, ai nhường ai và có vượng ${isMale ? "phu" : "thê"} hay không.
+6. **Cha mẹ ${spouseRole} ↔ Đương số** (Tách rõ **${fatherInLawRole} ↔ Đương số** [Huynh Đệ ↔ Mệnh] và **${motherInLawRole} ↔ Đương số** [Tử Tức ↔ Mệnh], kèm đánh giá **ở chung hay ở riêng** qua Điền Trạch): mức độ quý mến/tin tưởng/nâng đỡ hay soi xét/áp lực ngầm, chuyện tài chính – chăm cháu – nếp sống và ranh giới ứng xử khéo léo.
+7. **${fatherInLawRole} ↔ ${motherInLawRole} tương tác với nhau** (Huynh Đệ ↔ Tử Tức, gắn với Cung Phụ Mẫu [mái nhà gốc ${spouseSide}] và Cung Phu Thê + Nhật/Nguyệt): mức độ hòa hợp hay khắc khẩu ngầm giữa song thân bên đó, ai làm chủ quyết định, bất đồng điển hình về tiền bạc/họ hàng/dạy con, bầu không khí gia đình gốc ảnh hưởng thế nào đến tính cách ${spouseRole} & hôn nhân của đương số, và cách đương số ứng xử trung lập khéo léo giữa hai bác.
+- Kết thúc mục này bằng **Bảng tổng hợp 7 cặp tương tác Lục Thân** (Markdown table gồm các cột: **Cặp quan hệ | Căn cứ cung vị & Ngũ Hành | Mức độ hòa hợp | Điểm tựa lớn nhất | Nút thắt dễ va chạm | Cách ứng xử cốt lõi**).
+
 Dùng trường phái Tứ Hóa để định đoạt nhân duyên, sự cản phá hay may mắn của mỗi cung.
 
 HỆ THỐNG LÝ THUYẾT CHUYÊN SÂU ÁP DỤNG:
@@ -923,7 +1000,7 @@ ${methodSpecificTheory}
 Dữ liệu an sao chi tiết 12 cung được tính toán trực tiếp từ ngày giờ năm sinh của đương số như sau (để phục vụ cho việc đối chiếu chính xác 100%):
 ${cungsInfos}
 
-DỮ LIỆU LẬP THÁI CỰC & PHI HÓA LỤC THÂN CHUẨN (3 NGƯỜI ${spouseRole.toUpperCase()}, GIA THẾ & CHA MẸ ${spouseSide.toUpperCase()}, TÍNH CÁCH CON THỨ 1-2-3 ↔ ĐƯƠNG SỐ — BẮT BUỘC DÙNG LÀM CĂN CỨ DUY NHẤT, CẤM LẤY NHẦM CUNG):
+DỮ LIỆU LẬP THÁI CỰC & PHI HÓA LỤC THÂN CHUẨN [A]–[E] (3 NGƯỜI ${spouseRole.toUpperCase()} ↔ ĐƯƠNG SỐ, GIA THẾ & CHA MẸ ${spouseSide.toUpperCase()} ↔ ĐƯƠNG SỐ & ↔ NHAU, CON CÁI ↔ ĐƯƠNG SỐ, CHA MẸ RUỘT ↔ ĐƯƠNG SỐ & CHA ↔ MẸ RUỘT — BẮT BUỘC DÙNG LÀM CĂN CỨ DUY NHẤT, CẤM LẤY NHẦM CUNG):
 ${lucThanInteractionSummary}
 
 Yêu cầu cấu trúc bài luận:
@@ -1127,6 +1204,7 @@ PHẦN 6 bắt buộc phải bao gồm các cung vị tiếp theo:
   + **Gia thế gốc ${spouseSide}**: dựa vào **Cung Phụ Mẫu** [Điền Trạch của Phu Thê] kết hợp **Cung Huynh Đệ** [Phụ Mẫu của Phu Thê] và **Cung Mệnh** [Phúc Đức của Phu Thê] (KHÔNG gán nhầm gia thế gốc vào Cung Điền Trạch) — nêu rõ kinh tế, đất đai, gia phong, truyền thống nghề nghiệp và nề nếp nội tộc.
   + **${fatherInLawRole} & Tương tác 2 chiều với Đương số**: dựa vào **Cung Huynh Đệ** [Phụ Mẫu của Phu Thê] & Phi Hóa Huynh Đệ ↔ Mệnh/Tật/Phúc/Điền/Phu Thê — đi đủ **5 lớp**: (1) Ngoại hình, tác phong, giọng nói, sức khỏe & thói quen sống; (2) Tính cách hai mặt tốt–xấu & góc khuất; (3) Tư duy tiền bạc, gia phong & kỳ vọng ở con ${isMale ? "rể" : "dâu"}; (4) Tương tác 2 chiều với đương số; (5) Cách ứng xử khéo léo để giữ hòa khí.
   + **${motherInLawRole} & Tương tác 2 chiều với Đương số**: dựa vào **Cung Tử Tức** [Phu Thê của Huynh Đệ / Mẫu vị của Phu Thê] (đối chiếu bổ trợ Cung Huynh Đệ) & Phi Hóa Tử Tức ↔ Mệnh/Tật/Phúc/Điền/Phu Thê — đi đủ **5 lớp** như ${fatherInLawRole.toLowerCase()}, cộng đánh giá chuyện **ở chung hay ở riêng** dựa vào Cung Điền Trạch là tổ ấm chung và bí quyết giữ hòa khí bền lâu.
+  + **Tương tác giữa ${fatherInLawRole} và ${motherInLawRole} với nhau**: dựa vào **Phi Hóa Huynh Đệ ↔ Tử Tức**, Ngũ Hành hai cung, **Cung Phụ Mẫu** [mái nhà gốc ${spouseSide}] và Nhật/Nguyệt — nêu rõ hòa hợp hay khắc khẩu, ai nắm quyền quyết định, bất đồng điển hình, tác động lên ${spouseRole} và cách đương số ứng xử trung lập khéo léo.
   YÊU CẦU ĐỘ DÀI: Từng người ${spouseRole} và từng người ${fatherInLawRole.toLowerCase()}/${motherInLawRole.toLowerCase()} PHẢI được viết thành hồ sơ nhận diện cực kỳ chi tiết, **ít nhất 7–9 câu phức giàu chi tiết thực tế**, đủ cả mặt tốt lẫn mặt xấu, dấu hiệu nhận biết ngoài đời và tương tác 2 chiều. TUYỆT ĐỐI KHÔNG viết sơ sài hoặc gạch đầu dòng cụt lủn.)
 - ### **12. CUNG HUYNH ĐỆ** (Anh em ruột thịt. ĐẶC BIỆT: CHỈ luận về anh em ruột thịt của đương số, phân tích kỹ chính cung, xung chiếu, tam hợp, nhị hợp. TUYỆT ĐỐI KHÔNG luận ${fatherInLawRole.toLowerCase()} ở đây. ĐẶC BIỆT: Áp dụng sát "QUY TẮC LUẬN GIẢI HÌNH KHẮC LỤC THÂN" để xem trên lá số gia đạo đương số có dấu hiệu hao tổn nhân đinh, sảy thai/hư thai, anh chị em mất lúc trẻ hay u sầu bệnh tật dựa vào Không Kiếp, Tang Hổ, Phá Toái, Tuần Triệt tại Huynh Đệ, hoặc Thái Âm hãm địa tại Dần–Ngọ / ngộ sát kỵ... ĐỒNG THỜI BẮT BUỘC PHẢI NÊU RÕ: **"Các trường hợp thực tế anh chị em không mất sớm như lá số"** — ví dụ: ứng vào ca sảy thai/bỏ thai của mẹ trước/sau khi sinh đương số, đương số là con một/ít anh em, có anh em khác dòng/anh em nuôi, anh chị em lớn lên sống xa cách mỗi người một phương, khắc khẩu bất đồng quan điểm, hoặc anh chị em đã ứng hạn qua phẫu thuật, thương tật, biến cố tài chính hay có sao cứu giải)
 
@@ -1137,13 +1215,34 @@ Luận giải chi tiết, sâu sắc phần tổng kết, tuyệt đối dồn t
           },
           {
             phaseIndex: 7,
-            phaseLabelText: `✨ Mệnh Hạn & Đánh Giá Tốt Xấu 12 Cung Năm ${activeChartData.viewingYear}...`,
-            prompt: `Hãy thực hiện PHẦN 7 cuối cùng của bài luận giải lá số.
-PHẦN 7 tập trung vào vận hạn năm đang xem và bảng tổng kết đánh giá Tốt - Xấu toàn bộ 12 cung trong năm ${activeChartData.viewingYear} (${activeChartData.viewingYearName}):
-- ### **13. MỆNH HẠN VÀ DIỄN BIẾN LƯU NIÊN CHI TIẾT NĂM ${activeChartData.viewingYear} (${activeChartData.viewingYearName} - ${activeChartData.viewingAge} TUỔI)**
+            phaseLabelText: "💞 7. Bản đồ tương tác 7 cặp Lục Thân...",
+            prompt: `Hãy thực hiện tiếp PHẦN 7 của bài luận tử vi chuyên sâu.
+PHẦN 7 dành riêng để phân tích **CỰC KỲ CHI TIẾT, ĐA CHIỀU & DỄ NHẬN DIỆN THỰC TẾ** toàn bộ **7 mối tương tác Lục Thân hai chiều** theo đúng dữ liệu Phi Hóa & Ngũ Hành mục **[A]–[E]**:
+- ### **13. PHÂN TÍCH CHUYÊN SÂU 7 MỐI TƯƠNG TÁC LỤC THÂN HAI CHIỀU**
 
 LƯU Ý CỰC KỲ QUAN TRỌNG:
 Đọc kỹ phần cuối bài trước. Nếu bị ngắt quãng, PHẢI VIẾT NỐI TIẾP câu/ý dang dở lập tức để hoàn thiện. Sau đó mới xuống dòng kép (\`\n\n\`) bắt đầu "### 13.".
+
+BẮT BUỘC tách thành **7 tiểu mục rõ ràng** (KHÔNG gộp chung, KHÔNG viết tắt), **MỖI TIỂU MỤC tối thiểu 7–10 câu phức**, đi đủ **6 trục**: (a) **Chiều A → B** (dẫn đích danh Phi Hóa/Tự Hóa); (b) **Chiều B → A**; (c) **Ngũ Hành cung vị & Điểm hòa hợp/bổ trợ**; (d) **Xung đột ngầm & Dấu hiệu nhận biết ngoài đời**; (e) **Tác động dây chuyền lên gia đạo, tài chính, tâm lý, hôn nhân**; (f) **Cách ứng xử & hóa giải cụ thể**:
+1. **Cha ruột ↔ Mẹ ruột** (Phụ Mẫu ↔ Huynh Đệ [Mẫu vị] + Nhật/Nguyệt)
+2. **Cha ruột ↔ Đương số** (Phụ Mẫu ↔ Mệnh/Tật/Phúc/Tài/Điền)
+3. **Mẹ ruột ↔ Đương số** (Huynh Đệ [Mẫu vị] ↔ Mệnh/Tật/Phúc/Tài/Điền)
+4. **Con cái của đương số ↔ Đương số** (Tổng quan + tách rõ **Con 1** [Tử Tức], **Con 2** [Tài Bạch], **Con 3** [Tật Ách] ↔ Mệnh/Tật/Phúc/Tài/Điền — lưu ý chỉ đối chiếu đúng số con thực tế)
+5. **Người ${spouseRole} ↔ Đương số** (Trục chính **Người 1** [Phu Thê], mở rộng so sánh **Người 2** [Tử Tức] và **Người 3** [Tài Bạch] ↔ Mệnh/Tật/Phúc/Tài/Điền)
+6. **Cha mẹ ${spouseRole} ↔ Đương số** (Tách rõ **${fatherInLawRole} ↔ Đương số** [Huynh Đệ ↔ Mệnh] và **${motherInLawRole} ↔ Đương số** [Tử Tức ↔ Mệnh], kèm đánh giá chuyện ở chung/ở riêng qua Điền Trạch)
+7. **${fatherInLawRole} ↔ ${motherInLawRole} tương tác với nhau** (Huynh Đệ ↔ Tử Tức, gắn với mái nhà gốc ${spouseSide} tại Phụ Mẫu & ảnh hưởng lên Cung Phu Thê + Nhật/Nguyệt)
+
+Kết thúc PHẦN 7 bằng **Bảng tổng hợp 7 cặp tương tác Lục Thân** (Markdown table: **Cặp quan hệ | Căn cứ cung vị & Ngũ Hành | Mức độ hòa hợp | Điểm tựa lớn nhất | Nút thắt dễ va chạm | Cách ứng xử cốt lõi**). TUYỆT ĐỐI KHÔNG bỏ sót bất kỳ cặp nào.`
+          },
+          {
+            phaseIndex: 8,
+            phaseLabelText: `✨ Mệnh Hạn & Đánh Giá Tốt Xấu 12 Cung Năm ${activeChartData.viewingYear}...`,
+            prompt: `Hãy thực hiện PHẦN 8 cuối cùng của bài luận giải lá số.
+PHẦN 8 tập trung vào vận hạn năm đang xem và bảng tổng kết đánh giá Tốt - Xấu toàn bộ 12 cung trong năm ${activeChartData.viewingYear} (${activeChartData.viewingYearName}):
+- ### **14. MỆNH HẠN VÀ DIỄN BIẾN LƯU NIÊN CHI TIẾT NĂM ${activeChartData.viewingYear} (${activeChartData.viewingYearName} - ${activeChartData.viewingAge} TUỔI)**
+
+LƯU Ý CỰC KỲ QUAN TRỌNG:
+Đọc kỹ phần cuối bài trước. Nếu bị ngắt quãng, PHẢI VIẾT NỐI TIẾP câu/ý dang dở lập tức để hoàn thiện. Sau đó mới xuống dòng kép (\`\n\n\`) bắt đầu "### 14.".
 
 - **Nhận định chung**: Sự hợp khắc ngũ hành giữa bản mệnh (${activeChartData.menh}) và năm ${activeChartData.viewingYear} (${activeChartData.viewingYearName}).
 - **Đại Vận chuyển mình**: Luận ${activeChartData.isDongHan ? `Đồng Hạn ${activeChartData.viewingAge} tuổi (chưa vào Đại Vận ${activeChartData.cucVal} tuổi)` : `Đại Vận ${daiVanCell?.daiHan || ''} - ${(daiVanCell?.daiHan || 0) + 9} tuổi`} đóng tại Cung ${daiVanCell?.cung || ''} (${daiVanCell?.canChi || ''}).
@@ -1151,13 +1250,13 @@ LƯU Ý CỰC KỲ QUAN TRỌNG:
 - **Sự chuyển dịch của Lưu Diệu năm mới**: Tác động của Lưu Thái Tuế, Lộc Tồn, Kình, Đà, Lưu Tứ Hóa...
 - **3 Điểm khuyên răn vàng**: Hướng đi thiết thực.
 
-- ### **14. TÌNH TRẠNG HIỆN QUẢN NĂM ${activeChartData.viewingYear} (${activeChartData.viewingYearName}) (ĐƯƠNG SỐ, CHA MẸ & ANH EM)**
+- ### **15. TÌNH TRẠNG HIỆN QUẢN NĂM ${activeChartData.viewingYear} (${activeChartData.viewingYearName}) (ĐƯƠNG SỐ, CHA MẸ & ANH EM)**
 Dự đoán chi tiết thực tế năm ${activeChartData.viewingYear} (${activeChartData.viewingYearName}) của từng người dựa vào các sao lưu động, Tiểu Vận năm ${activeChartData.viewingYear} và các hung tinh/cát tinh biến động:
   + **Đương số**: Tình trạng tinh thần, tai ách sức khỏe, tài lộc đang diễn ra.
   + **Cha Mẹ**: Sức khỏe, nạn ách, biến cố hoặc tình hình của phụ mẫu năm nay.
   + **Anh Chị Em**: Sức khỏe, gia đạo, biến cố hoặc tình hình của anh em ruột năm nay.
 
-- ### **15. ĐÁNH GIÁ TỐT - XẤU TOÀN BỘ 12 CUNG TRONG NĂM ${activeChartData.viewingYear} (${activeChartData.viewingYearName}) & CÁCH HÓA GIẢI / GIẢM BỚT CÁI XẤU (DỄ HIỂU, THỰC TẾ)**
+- ### **16. ĐÁNH GIÁ TỐT - XẤU TOÀN BỘ 12 CUNG TRONG NĂM ${activeChartData.viewingYear} (${activeChartData.viewingYearName}) & CÁCH HÓA GIẢI / GIẢM BỚT CÁI XẤU (DỄ HIỂU, THỰC TẾ)**
 Đây là phần tổng kết cuối cùng CỰC KỲ QUAN TRỌNG. Bạn BẮT BUỘC phải rà soát đầy đủ **tất cả 12 cung** trong năm đang xem là **NĂM ${activeChartData.viewingYear} (${activeChartData.viewingYearName})** (bao gồm đủ 12 cung: **1. Mệnh, 2. Phụ Mẫu, 3. Phúc Đức, 4. Điền Trạch, 5. Quan Lộc, 6. Nô Bộc, 7. Thiên Di, 8. Tật Ách, 9. Tài Bạch, 10. Tử Tức, 11. Phu Thê, 12. Huynh Đệ** — không được bỏ sót bất kỳ cung nào).
 Với **TỪNG CUNG trong 12 cung**, bạn phải trình bày rõ ràng, mạch lạc và thật dễ hiểu cho người đọc theo cấu trúc sau:
   1. **Đánh giá trạng thái trong năm ${activeChartData.viewingYear}**: Ghi rõ ngay đầu dòng cung đó năm nay là **[TỐT - CÁT LỢI]**, **[XẤU - CẦN ĐỀ PHÒNG]**, hay **[TRUNG BÌNH / TỐT XẤU ĐAN XEN]**.
@@ -1306,7 +1405,7 @@ YÊU CẦU BẮT BUỘC TỐI CAO:
           userPrompt = trimmedQuestion;
           displayUserMsg = trimmedQuestion;
         } else {
-          userPrompt = `Hãy luận đoán tóm tắt, bao quát siêu tốc TOÀN BỘ 12 CUNG trên lá số của tôi (Bắt buộc phải đi qua đủ 12 cung: Mệnh (${thanCuLabel} tại ${menhCell?.canChi || ''}), Phụ Mẫu, Phúc Đức, Điền Trạch, Quan Lộc, Nô Bộc, Thiên Di, Tật Ách, Tài Bạch, Tử Tức, Phu Thê, Huynh Đệ, cộng với mục Cung Thân: BẮT BUỘC ghi chính xác vị trí Thân là "${thanPositionDetail}", tuyệt đối không nhầm sang cung khác) và phân tích diễn biến năm ${activeChartData?.viewingYear || viewingYear} (${activeChartData?.viewingYearName || ''}, ${activeChartData?.isDongHan ? `Đồng Hạn ${activeChartData.viewingAge} tuổi tại Cung ${daiVanCell?.cung || ''}` : `Đại vận tại Cung ${daiVanCell?.cung || ''}`}, Tiểu vận tại Cung ${tieuVanCell?.cung || ''}, Lưu đại vận tại Cung ${luuDaiVanCell?.cung || ''}). ĐẶC BIỆT BẮT BUỘC THEO CHUẨN LẬP THÁI CỰC: Tại Cung Tử Tức phải luận rõ tính cách con cái (tổng quan & từng con: Con 1 = Tử Tức, Con 2 = Tài Bạch, Con 3 = Tật Ách) cùng sự tương tác 2 chiều giữa con cái và đương số; tại Cung Phụ Mẫu phải luận sâu về **Cha ruột** (Phụ Mẫu & Thái Dương) và **Mẹ ruột** (Huynh Đệ & Thái Âm) đủ ngoại hình, tính cách tốt–xấu, làm ăn/tài vận, tương tác 2 chiều với đương số & quan hệ Cha–Mẹ; tại Cung Phu Thê phải luận sâu 3 người ${spouseRole.toLowerCase()} chuẩn Lập Thái Cực (Người 1 = Phu Thê, Người 2 = Tử Tức, Người 3 = Tài Bạch — nêu đủ ngoại hình/thần thái, xuất thân/ngành nghề/cách quen, tính cách tốt–xấu, tiền bạc, cách yêu/xử lý mâu thuẫn & điểm khác nhau giữa 3 người), gia thế gốc ${spouseSide} (Phụ Mẫu = Điền Trạch của Phu Thê & Huynh Đệ), cùng hồ sơ nhận diện chi tiết & tương tác 2 chiều giữa ${fatherInLawRole.toLowerCase()} (Huynh Đệ) & ${motherInLawRole.toLowerCase()} (Tử Tức) với đương số (dựa trên sao hội hợp và Phi Hóa Lục Thân). ĐẶC BIỆT Ở PHẦN CUỐI CÙNG CỦA BÀI LUẬN: Bắt buộc lập mục "### **ĐÁNH GIÁ TỐT - XẤU 12 CUNG TRONG NĂM ${activeChartData?.viewingYear || viewingYear} (${activeChartData?.viewingYearName || ''}) & CÁCH HÓA GIẢI**" để rà soát từng cung trong 12 cung xem trong năm ${activeChartData?.viewingYear || viewingYear} cung nào TỐT, cung nào XẤU, giải thích rõ lý do vì sao tốt, vì sao xấu một cách dễ hiểu nhất (dựa vào sao gốc kết hợp sao Lưu Niên và vận hạn năm ${activeChartData?.viewingYear || viewingYear}), và nếu cung nào XẤU thì chỉ rõ cần làm gì thực tế để hóa giải hoặc giảm bớt cái xấu.`;
+          userPrompt = `Hãy luận đoán tóm tắt, bao quát siêu tốc TOÀN BỘ 12 CUNG trên lá số của tôi (Bắt buộc phải đi qua đủ 12 cung: Mệnh (${thanCuLabel} tại ${menhCell?.canChi || ''}), Phụ Mẫu, Phúc Đức, Điền Trạch, Quan Lộc, Nô Bộc, Thiên Di, Tật Ách, Tài Bạch, Tử Tức, Phu Thê, Huynh Đệ, cộng với mục Cung Thân: BẮT BUỘC ghi chính xác vị trí Thân là "${thanPositionDetail}", tuyệt đối không nhầm sang cung khác) và phân tích diễn biến năm ${activeChartData?.viewingYear || viewingYear} (${activeChartData?.viewingYearName || ''}, ${activeChartData?.isDongHan ? `Đồng Hạn ${activeChartData.viewingAge} tuổi tại Cung ${daiVanCell?.cung || ''}` : `Đại vận tại Cung ${daiVanCell?.cung || ''}`}, Tiểu vận tại Cung ${tieuVanCell?.cung || ''}, Lưu đại vận tại Cung ${luuDaiVanCell?.cung || ''}). ĐẶC BIỆT BẮT BUỘC THEO CHUẨN LẬP THÁI CỰC: Tại Cung Tử Tức phải luận rõ tính cách con cái (tổng quan & từng con: Con 1 = Tử Tức, Con 2 = Tài Bạch, Con 3 = Tật Ách) cùng sự tương tác 2 chiều giữa con cái và đương số; tại Cung Phụ Mẫu phải luận sâu về **Cha ruột** (Phụ Mẫu & Thái Dương) và **Mẹ ruột** (Huynh Đệ & Thái Âm) đủ ngoại hình, tính cách tốt–xấu, làm ăn/tài vận, tương tác 2 chiều với đương số & quan hệ Cha–Mẹ; tại Cung Phu Thê phải luận sâu 3 người ${spouseRole.toLowerCase()} chuẩn Lập Thái Cực (Người 1 = Phu Thê, Người 2 = Tử Tức, Người 3 = Tài Bạch — nêu đủ ngoại hình/thần thái, xuất thân/ngành nghề/cách quen, tính cách tốt–xấu, tiền bạc, cách yêu/xử lý mâu thuẫn & điểm khác nhau giữa 3 người), gia thế gốc ${spouseSide} (Phụ Mẫu = Điền Trạch của Phu Thê & Huynh Đệ), hồ sơ nhận diện chi tiết & tương tác 2 chiều giữa ${fatherInLawRole.toLowerCase()} (Huynh Đệ) & ${motherInLawRole.toLowerCase()} (Tử Tức) với đương số, và **tương tác giữa ${fatherInLawRole.toLowerCase()} và ${motherInLawRole.toLowerCase()} với nhau** (Huynh Đệ ↔ Tử Tức). ĐẶC BIỆT BẮT BUỘC lập riêng mục "### **PHÂN TÍCH CHUYÊN SÂU 7 MỐI TƯƠNG TÁC LỤC THÂN HAI CHIỀU**" (ngay trước phần đánh giá năm ${activeChartData?.viewingYear || viewingYear}) phân tích thật chi tiết cả 7 cặp: (1) Cha ruột ↔ Mẹ ruột, (2) Cha ruột ↔ Đương số, (3) Mẹ ruột ↔ Đương số, (4) Con cái ↔ Đương số (tách Con 1–2–3), (5) Người ${spouseRole.toLowerCase()} ↔ Đương số (Người 1 làm trục chính, so sánh Người 2–3), (6) Cha mẹ ${spouseRole.toLowerCase()} ↔ Đương số (tách ${fatherInLawRole} và ${motherInLawRole}), (7) ${fatherInLawRole} ↔ ${motherInLawRole} tương tác với nhau — kèm bảng tổng hợp 7 cặp. ĐẶC BIỆT Ở PHẦN CUỐI CÙNG CỦA BÀI LUẬN: Bắt buộc lập mục "### **ĐÁNH GIÁ TỐT - XẤU 12 CUNG TRONG NĂM ${activeChartData?.viewingYear || viewingYear} (${activeChartData?.viewingYearName || ''}) & CÁCH HÓA GIẢI**" để rà soát từng cung trong 12 cung xem trong năm ${activeChartData?.viewingYear || viewingYear} cung nào TỐT, cung nào XẤU, giải thích rõ lý do vì sao tốt, vì sao xấu một cách dễ hiểu nhất (dựa vào sao gốc kết hợp sao Lưu Niên và vận hạn năm ${activeChartData?.viewingYear || viewingYear}), và nếu cung nào XẤU thì chỉ rõ cần làm gì thực tế để hóa giải hoặc giảm bớt cái xấu.`;
           displayUserMsg = `Luận trọn vẹn 12 cung & hạn năm ${activeChartData?.viewingYear || viewingYear} [Siêu tốc]`;
         }
         
@@ -1338,7 +1437,7 @@ Người dùng đã tải lên hình ảnh có kèm câu hỏi trong đó (chữ
         } else if (hasQuestion) {
           finalSystemInstruction += `\n\nQUY TẮC HOẠT ĐỘNG QUAN TRỌNG NHẤT:\nNgười dùng đang gửi câu hỏi cụ thể: "${trimmedQuestion}". Bạn hãy trả lời trực tiếp, chính xác, ĐÚNG TRỌNG TÂM câu hỏi này dựa trên các dữ liệu tử vi ở bên dưới. TUYỆT ĐỐI KHÔNG tự động luận giải cả lá số, luận giải 12 cung, không viết dài dòng hời hợt hoặc lan man những nội dung người dùng không hỏi. Không giả định người dùng muốn nhận lại bài luận giải đầy đủ của cả lá số. Chỉ tập trung trả lời đúng thắc mắc được đặt ra.`;
         } else {
-          finalSystemInstruction += `\n\nQUY TẮC SIÊU TỐC 12 CUNG:\nBạn BẮT BUỘC phải luận giải ĐẦY ĐỦ mặt tốt và xấu của toàn bộ 12 CUNG (không được phép bỏ quên cung nào). Do yêu cầu siêu tốc, mỗi cung nên súc tích nhưng phải đủ sâu sắc để thấy được bản chất. Tại Cung Phụ Mẫu (ưu tiên viết kỹ dù ở chế độ Siêu Tốc), BẮT BUỘC khắc họa rõ **Cha ruột** (Phụ Mẫu & Thái Dương) và **Mẹ ruột** (Huynh Đệ & Thái Âm) về ngoại hình/tác phong, tính cách hai mặt tốt–xấu, làm ăn/tài vận, tương tác 2 chiều với đương số (Phi Hóa Mệnh ↔ Phụ Mẫu/Huynh Đệ) và mối quan hệ Cha–Mẹ; nếu Phụ Mẫu hoặc Huynh Đệ có dấu hiệu hình khắc/nguy cơ mất sớm trên lá số, BẮT BUỘC nêu rõ cả những trường hợp thực tế KHÔNG xảy ra mất sớm giống lá số (như sống xa nhau từ sớm, khắc khẩu, cha mẹ ly hôn/bán khoán, ứng vào phẫu thuật/bệnh mãn tính/hao tài, nghề nghiệp Hình-Sát, hoặc có sao cứu giải). Tại Cung Tử Tức, BẮT BUỘC luận rõ tính cách con cái theo chuẩn Lập Thái Cực (Con thứ 1 = Tử Tức, Con thứ 2 = Tài Bạch, Con thứ 3 = Tật Ách — ghi rõ chỉ đối chiếu theo số con thực tế) và sự tương tác 2 chiều giữa con cái với đương số (cách đương số đối xử/nuôi dạy con, con có hiếu thuận gắn bó, giúp ích hậu vận hay khắc khẩu/xa cách/khiến đương số lo toan). Tại Cung Phu Thê (ưu tiên viết kỹ dù ở chế độ Siêu Tốc), BẮT BUỘC luận đúng chuẩn Lập Thái Cực: 3 mẫu hình người ${spouseRole.toLowerCase()} (Người 1 = Phu Thê, Người 2 = Tử Tức, Người 3 = Tài Bạch — ghi chú không bắt buộc cưới 3 lần, khi xét tái hôn thực tế cần đối chiếu thêm Cung Phu Thê gốc + Phúc Đức + Đại Vận/Lưu Niên) nêu đủ ngoại hình/thần thái/giọng nói, xuất thân/thứ bậc/ngành nghề/cách gặp, tính cách tốt–xấu/thói quen sống, quan điểm tiền bạc, cách yêu/xử lý mâu thuẫn & điểm khác nhau giữa 3 người; gia thế gốc ${spouseSide} (Phụ Mẫu = Điền Trạch của Phu Thê & Huynh Đệ); và hồ sơ chi tiết (ngoại hình/tác phong/nếp sống, tính cách hai mặt tốt–xấu, tư duy tiền bạc & kỳ vọng, tương tác 2 chiều, ở chung/ở riêng qua Điền Trạch và cách ứng xử) cho cả ${fatherInLawRole} (Huynh Đệ) và ${motherInLawRole} (Tử Tức), dựa trên dữ liệu Phi Hóa Lục Thân. Đặc biệt, VỚI MỖI CUNG VỊ, bạn phải có kết luận tổng quát "👉 **TỔNG KẾT CUNG...**" với lời nhận xét thật sự sâu sắc và thấu hiểu.\n- BẮT BUỘC Ở PHẦN CUỐI BÀI LUẬN: Phải có mục "### **ĐÁNH GIÁ TỐT - XẤU 12 CUNG TRONG NĂM ${activeChartData?.viewingYear || viewingYear} (${activeChartData?.viewingYearName || ''}) & CÁCH HÓA GIẢI / GIẢM BỚT CÁI XẤU**", đi qua đủ 12 cung trong năm ${activeChartData?.viewingYear || viewingYear} để chỉ rõ: (1) Cung đó năm nay TỐT hay XẤU (hay Tốt xấu đan xen), (2) Lý do VÌ SAO TỐT, VÌ SAO XẤU được giải thích thật dễ hiểu dựa trên sao gốc + các sao Lưu Niên năm ${activeChartData?.viewingYear || viewingYear} + Tiểu vận/Lưu đại vận, và (3) Với mỗi cung XẤU hoặc có rủi ro, chỉ rõ CẦN LÀM GÌ thực tế để hóa giải hoặc giảm bớt cái xấu.`;
+          finalSystemInstruction += `\n\nQUY TẮC SIÊU TỐC 12 CUNG:\nBạn BẮT BUỘC phải luận giải ĐẦY ĐỦ mặt tốt và xấu của toàn bộ 12 CUNG (không được phép bỏ quên cung nào). Do yêu cầu siêu tốc, mỗi cung nên súc tích nhưng phải đủ sâu sắc để thấy được bản chất. Tại Cung Phụ Mẫu (ưu tiên viết kỹ dù ở chế độ Siêu Tốc), BẮT BUỘC khắc họa rõ **Cha ruột** (Phụ Mẫu & Thái Dương) và **Mẹ ruột** (Huynh Đệ & Thái Âm) về ngoại hình/tác phong, tính cách hai mặt tốt–xấu, làm ăn/tài vận, tương tác 2 chiều với đương số (Phi Hóa Mệnh ↔ Phụ Mẫu/Huynh Đệ) và mối quan hệ Cha–Mẹ; nếu Phụ Mẫu hoặc Huynh Đệ có dấu hiệu hình khắc/nguy cơ mất sớm trên lá số, BẮT BUỘC nêu rõ cả những trường hợp thực tế KHÔNG xảy ra mất sớm giống lá số (như sống xa nhau từ sớm, khắc khẩu, cha mẹ ly hôn/bán khoán, ứng vào phẫu thuật/bệnh mãn tính/hao tài, nghề nghiệp Hình-Sát, hoặc có sao cứu giải). Tại Cung Tử Tức, BẮT BUỘC luận rõ tính cách con cái theo chuẩn Lập Thái Cực (Con thứ 1 = Tử Tức, Con thứ 2 = Tài Bạch, Con thứ 3 = Tật Ách — ghi rõ chỉ đối chiếu theo số con thực tế) và sự tương tác 2 chiều giữa con cái với đương số (cách đương số đối xử/nuôi dạy con, con có hiếu thuận gắn bó, giúp ích hậu vận hay khắc khẩu/xa cách/khiến đương số lo toan). Tại Cung Phu Thê (ưu tiên viết kỹ dù ở chế độ Siêu Tốc), BẮT BUỘC luận đúng chuẩn Lập Thái Cực: 3 mẫu hình người ${spouseRole.toLowerCase()} (Người 1 = Phu Thê, Người 2 = Tử Tức, Người 3 = Tài Bạch — ghi chú không bắt buộc cưới 3 lần, khi xét tái hôn thực tế cần đối chiếu thêm Cung Phu Thê gốc + Phúc Đức + Đại Vận/Lưu Niên) nêu đủ ngoại hình/thần thái/giọng nói, xuất thân/thứ bậc/ngành nghề/cách gặp, tính cách tốt–xấu/thói quen sống, quan điểm tiền bạc, cách yêu/xử lý mâu thuẫn & điểm khác nhau giữa 3 người; gia thế gốc ${spouseSide} (Phụ Mẫu = Điền Trạch của Phu Thê & Huynh Đệ); hồ sơ chi tiết (ngoại hình/tác phong/nếp sống, tính cách hai mặt tốt–xấu, tư duy tiền bạc & kỳ vọng, tương tác 2 chiều, ở chung/ở riêng qua Điền Trạch và cách ứng xử) cho cả ${fatherInLawRole} (Huynh Đệ) và ${motherInLawRole} (Tử Tức); và **tương tác giữa ${fatherInLawRole} với ${motherInLawRole}** (Huynh Đệ ↔ Tử Tức), dựa trên dữ liệu Phi Hóa Lục Thân. Đặc biệt, VỚI MỖI CUNG VỊ, bạn phải có kết luận tổng quát "👉 **TỔNG KẾT CUNG...**" với lời nhận xét thật sự sâu sắc và thấu hiểu.\n- BẮT BUỘC NGAY TRƯỚC PHẦN ĐÁNH GIÁ NĂM ${activeChartData?.viewingYear || viewingYear}: Phải lập mục riêng "### **PHÂN TÍCH CHUYÊN SÂU 7 MỐI TƯƠNG TÁC LỤC THÂN HAI CHIỀU**" (ưu tiên viết RẤT CHI TIẾT dù ở chế độ Siêu Tốc, căn cứ mục [A]–[E]), đi qua đủ 7 cặp: (1) **Cha ruột ↔ Mẹ ruột**, (2) **Cha ruột ↔ Đương số**, (3) **Mẹ ruột ↔ Đương số**, (4) **Con cái ↔ Đương số** (tách Con 1–2–3), (5) **Người ${spouseRole} ↔ Đương số** (Người 1 làm trục chính, so sánh Người 2–3), (6) **Cha mẹ ${spouseRole} ↔ Đương số** (tách ${fatherInLawRole} và ${motherInLawRole} + ở chung/ở riêng), (7) **${fatherInLawRole} ↔ ${motherInLawRole} tương tác với nhau** — mỗi cặp nêu rõ **Chiều A → B**, **Chiều B → A**, Ngũ Hành sinh–khắc, điểm hợp/bổ trợ, xung đột ngầm ngoài đời, tác động dây chuyền và cách ứng xử thực tế, rồi chốt bằng **Bảng tổng hợp 7 cặp tương tác Lục Thân**.\n- BẮT BUỘC Ở PHẦN CUỐI BÀI LUẬN: Phải có mục "### **ĐÁNH GIÁ TỐT - XẤU 12 CUNG TRONG NĂM ${activeChartData?.viewingYear || viewingYear} (${activeChartData?.viewingYearName || ''}) & CÁCH HÓA GIẢI / GIẢM BỚT CÁI XẤU**", đi qua đủ 12 cung trong năm ${activeChartData?.viewingYear || viewingYear} để chỉ rõ: (1) Cung đó năm nay TỐT hay XẤU (hay Tốt xấu đan xen), (2) Lý do VÌ SAO TỐT, VÌ SAO XẤU được giải thích thật dễ hiểu dựa trên sao gốc + các sao Lưu Niên năm ${activeChartData?.viewingYear || viewingYear} + Tiểu vận/Lưu đại vận, và (3) Với mỗi cung XẤU hoặc có rủi ro, chỉ rõ CẦN LÀM GÌ thực tế để hóa giải hoặc giảm bớt cái xấu.`;
         }
 
         let retryCount = 0;
