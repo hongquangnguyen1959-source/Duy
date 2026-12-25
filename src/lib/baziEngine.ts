@@ -765,10 +765,31 @@ export function getBaziBirthYear(lunar: any): number {
   try {
     const solar = lunar.getSolar();
     const sYear = solar.getYear();
-    const ec = lunar.getEightChar();
-    ec.setSect(2);
+    const solarUtc8 = Solar.fromYmdHms(
+      solar.getYear(),
+      solar.getMonth(),
+      solar.getDay(),
+      solar.getHour(),
+      solar.getMinute(),
+      solar.getSecond()
+    ).nextHour(1);
+    const ecUtc8 = solarUtc8.getLunar().getEightChar();
+    ecUtc8.setSect(2);
+    const cnGans = ["甲", "乙", "丙", "丁", "戊", "己", "庚", "辛", "壬", "癸"];
+    const cnZhis = ["子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥"];
+    const yGanIdx = cnGans.indexOf(ecUtc8.getYearGan());
+    const yZhiIdx = cnZhis.indexOf(ecUtc8.getYearZhi());
+    if (yGanIdx >= 0 && yZhiIdx >= 0) {
+      for (const cand of [sYear, sYear - 1, sYear + 1]) {
+        const gCand = (((cand - 4) % 10) + 10) % 10;
+        const zCand = (((cand - 4) % 12) + 12) % 12;
+        if (gCand === yGanIdx && zCand === yZhiIdx) {
+          return cand;
+        }
+      }
+    }
     const midYearEc = Solar.fromYmdHms(sYear, 7, 1, 12, 0, 0).getLunar().getEightChar();
-    return ec.getYear() === midYearEc.getYear() ? sYear : sYear - 1;
+    return ecUtc8.getYear() === midYearEc.getYear() ? sYear : sYear - 1;
   } catch {
     return lunar.getYear();
   }
@@ -1032,30 +1053,35 @@ export function calculateElementDistribution(pillars: any[]) {
     Thủy: 0,
   };
 
-  pillars.forEach((p) => {
-    // Stem (Can) - 12.5%
+  // Trọng số chuẩn Tử Bình: Nguyệt Lệnh (Chi Tháng) nắm khí lực cao nhất (34%),
+  // Chi Ngày tọa hạ Nhật Chủ (14%), Chi Năm & Chi Giờ (12% mỗi chi), 4 Thiên Can (7% mỗi can) => Tổng 100%
+  const stemWeight = 7;
+  const branchWeights = [12, 34, 14, 12];
+
+  pillars.forEach((p, idx) => {
     const stemElement = GAN_INFO[p.gan]?.element;
     if (stemElement) {
-      distribution[stemElement] += 12.5;
+      distribution[stemElement] += stemWeight;
     }
 
-    // Branch (Chi) - Hidden Stems (Can ẩn)
-    const hiddenStems = TANG_DON[p.zhi] || [];
+    const bWeight = branchWeights[idx] ?? 12;
+    const zNorm = normalizeBaziZhi(p.zhi);
+    const hiddenStems = TANG_DON[zNorm] || [];
     if (hiddenStems.length === 1) {
       const el = GAN_INFO[hiddenStems[0]]?.element;
-      if (el) distribution[el] += 12.5;
+      if (el) distribution[el] += bWeight;
     } else if (hiddenStems.length === 2) {
       const el1 = GAN_INFO[hiddenStems[0]]?.element;
       const el2 = GAN_INFO[hiddenStems[1]]?.element;
-      if (el1) distribution[el1] += 6.5;
-      if (el2) distribution[el2] += 6;
+      if (el1) distribution[el1] += bWeight * 0.7;
+      if (el2) distribution[el2] += bWeight * 0.3;
     } else if (hiddenStems.length === 3) {
       const el1 = GAN_INFO[hiddenStems[0]]?.element;
       const el2 = GAN_INFO[hiddenStems[1]]?.element;
       const el3 = GAN_INFO[hiddenStems[2]]?.element;
-      if (el1) distribution[el1] += 6;
-      if (el2) distribution[el2] += 4.5;
-      if (el3) distribution[el3] += 2;
+      if (el1) distribution[el1] += bWeight * 0.6;
+      if (el2) distribution[el2] += bWeight * 0.3;
+      if (el3) distribution[el3] += bWeight * 0.1;
     }
   });
 
@@ -1189,7 +1215,8 @@ export function calculateExactGiaoVan(
 
   const pad2 = (n: number) => String(n).padStart(2, "0");
   const formattedDate = `${pad2(giaoVanDay)}/${pad2(giaoVanMonth)}/${firstStartYear}`;
-  const giaoVanNote = `Khởi vận ${offsetYears} tuổi ${offsetMonths} tháng ${offsetDays} ngày (trừ 1 năm) — Giao vận vào ngày ${formattedDate} (các năm có đuôi số ${yearLastDigit} vào tháng ${pad2(giaoVanMonth)})`;
+  const deductNote = offsetYears >= 1 ? " (trừ 1 năm)" : "";
+  const giaoVanNote = `Khởi vận ${offsetYears} tuổi ${offsetMonths} tháng ${offsetDays} ngày${deductNote} — Giao vận vào ngày ${formattedDate} (các năm có đuôi số ${yearLastDigit} vào tháng ${pad2(giaoVanMonth)})`;
 
   const targetJieNameRaw = jieQi.getName();
   const targetJieNameVi = JIE_QI_MAP[targetJieNameRaw] || targetJieNameRaw;
