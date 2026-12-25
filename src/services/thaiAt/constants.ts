@@ -225,14 +225,14 @@ export const NAP_AM_30_PAIRS: { name: string; element: 'Kim' | 'Mộc' | 'Thủy
 // Cửu Tinh Trực Phù (Phép Tôn - Thái Ất Thần Kinh trang 81-85)
 export const CUU_TINH_TRUC_PHU: { num: number; star: string; lucNghi: string; palaceId: string }[] = [
   { num: 1, star: 'Thiên Bồng', lucNghi: 'Mậu', palaceId: 't15' },
-  { num: 2, star: 'Thiên Nhuế', lucNghi: 'Kỷ', palaceId: 't9' },
+  { num: 2, star: 'Thiên Quế (Nhuế)', lucNghi: 'Kỷ', palaceId: 't9' },
   { num: 3, star: 'Thiên Xung', lucNghi: 'Canh', palaceId: 't3' },
   { num: 4, star: 'Thiên Phụ', lucNghi: 'Tân', palaceId: 't5' },
   { num: 5, star: 'Thiên Cầm', lucNghi: 'Nhâm', palaceId: 'trung' },
   { num: 6, star: 'Thiên Tâm', lucNghi: 'Quý', palaceId: 't13' },
   { num: 7, star: 'Thiên Trụ', lucNghi: 'Đinh', palaceId: 't11' },
   { num: 8, star: 'Thiên Nhậm', lucNghi: 'Bính', palaceId: 't1' },
-  { num: 9, star: 'Thiên Anh', lucNghi: 'Ất', palaceId: 't7' },
+  { num: 9, star: 'Thiên Ương (Anh)', lucNghi: 'Ất', palaceId: 't7' },
 ];
 
 // Bảng Phi Lộc - Phi Mã & Sao Lộc Chủ theo Can Năm (trang 238-239)

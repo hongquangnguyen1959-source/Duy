@@ -66,6 +66,7 @@ export const ThaiAtTab: React.FC<ThaiAtTabProps> = ({ date, lunarInfo, onRequire
   const [inputMonth, setInputMonth] = useState("");
   const [inputYear, setInputYear] = useState("");
   const [isLunarInput, setIsLunarInput] = useState(false);
+  const [isLeapMonth, setIsLeapMonth] = useState(false);
   const [birthTime, setBirthTime] = useState(""); 
   const [gender, setGender] = useState<"nam" | "nu">("nam"); 
   const [selectedCung, setSelectedCung] = useState<string | null>(null);
@@ -82,9 +83,15 @@ export const ThaiAtTab: React.FC<ThaiAtTabProps> = ({ date, lunarInfo, onRequire
   const [speakingIndex, setSpeakingIndex] = useState<number | null>(null);
   const [validationWarning, setValidationWarning] = useState<string | null>(null);
   const [viewingYear, setViewingYear] = useState<number>(() => new Date().getFullYear());
+  const [viewingYearInput, setViewingYearInput] = useState<string>(() => String(new Date().getFullYear()));
   const [activeForecastTab, setActiveForecastTab] = useState<"year" | "months" | "milestones" | "kybien">("year");
   const reportRef = useRef<HTMLDivElement>(null);
   const chatEndRef = useRef<HTMLDivElement>(null);
+
+  const updateViewingYear = (yr: number) => {
+    setViewingYear(yr);
+    setViewingYearInput(String(yr));
+  };
 
   useEffect(() => {
     if (chatEndRef.current && thaiAtChat.length > 0) {
@@ -132,35 +139,28 @@ export const ThaiAtTab: React.FC<ThaiAtTabProps> = ({ date, lunarInfo, onRequire
     const trimmed = text.trim();
     if (trimmed.length < 60) return false;
 
-    const lastChar = trimmed.slice(-1);
-    // Check if ends with standard terminal punctuation or closed markdown/tags
-    if (/[.!?`\]}\n\)>~_]/.test(lastChar) || trimmed.endsWith("</div>") || trimmed.endsWith("</p>") || trimmed.endsWith("…") || trimmed.endsWith("...")) {
-      const boldMatches = trimmed.match(/\*\*/g);
-      if (!boldMatches || boldMatches.length % 2 === 0) {
-        return false;
-      }
-    }
-
     // Check unclosed markdown bold (odd number of **)
     const boldMatches = trimmed.match(/\*\*/g);
     if (boldMatches && boldMatches.length % 2 !== 0) return true;
 
-    // Ends with dangling bullet/numbering marker (e.g. dangling "\n- " or "\n1. ")
-    if (/(?:^|\n)\s*(?:[•\-\*]|\d+[\.\)])\s*$/.test(trimmed)) return true;
+    const withoutClosingBold = trimmed.replace(/(?:\*\*|\*|_)+\s*$/, '').trimEnd();
 
-    // Ends with incomplete conjunction, preposition, or colon
-    const endsWithIncompleteWord = /(,|-|—|–|:|\*|và|là|hoặc|như|nhưng|bởi|vì|mà|nên|tại|với|của|trong|ngoài|khi|được|cho|có|phải|gồm|bao\s+gồm|về|ở|theo|các|những|một|do)\s*$/i.test(trimmed);
+    // Ends with dangling bullet/numbering marker
+    if (/(?:^|\s)(?:•|\*|-|\d+\.|\d+\))\s*$/.test(withoutClosingBold)) return true;
+
+    // Ends with incomplete conjunction, preposition, comma, dash, or colon
+    const endsWithIncompleteWord =
+      /(?:^|\s)(?:và|là|hoặc|như|nhưng|bởi|vì|mà|nên|tại|với|của|trong|ngoài|khi|được|cho|có|phải|gồm|bao\s+gồm|về|ở|theo|các|những|một|do)\s*$/i.test(withoutClosingBold) ||
+      /(,|—|–|…|-|:)\s*$/.test(withoutClosingBold);
     if (endsWithIncompleteWord) return true;
 
-    // Normal sentence end with letter or number without terminal punctuation
-    if (/[a-zA-Z0-9\u00C0-\u024F\u1EA0-\u1EF9]$/.test(trimmed)) {
-      const lastWord = trimmed.split(/\s+/).pop() || '';
-      if (lastWord.length > 1) {
-        return false;
-      }
+    // Clean terminal punctuation or closing markdown/tags
+    const lastChar = withoutClosingBold.slice(-1);
+    if (/[.!?:"`\]}\n\)>|]/.test(lastChar) || trimmed.endsWith("</div>") || trimmed.endsWith("</p>")) {
+      return false;
     }
 
-    return false;
+    return true;
   };
 
   const generateAIInterpretation = async (customQuestion?: string, imageToAnalyze?: ProcessedImage | null) => {
@@ -574,7 +574,7 @@ Kiểm tra phần cuối bài trước: nếu có ý đang dở hãy viết nố
           const continuationPrompt = `[YÊU CẦU TỰ ĐỘNG NỐI TIẾP]: Đoạn trả lời của bạn vừa bị ngắt dở ở: "...${snippet}". Hãy BẮT ĐẦU VIẾT NỐI TIẾP NGAY LẬP TỨC từ vị trí dừng dở dang này để hoàn thành câu trả lời, tuyệt đối không lặp lại bất kỳ câu chữ nào đã xuất hiện trước đó, không chào hỏi lại.`;
 
           const chatWithPartial = [
-            ...thaiAtChat.slice(0, -1),
+            ...thaiAtChat,
             { role: "user" as const, text: displayPrompt, imageInfo: imageInfo || undefined },
             { role: "model" as const, text: fullResp },
           ];
@@ -655,56 +655,22 @@ Kiểm tra phần cuối bài trước: nếu có ý đang dở hãy viết nố
     }
   };
 
-  const thaiAtChart = useMemo(() => {
-    const y = parseInt(inputYear);
-    const m = parseInt(inputMonth);
-    const d = parseInt(inputDay);
+  const chartState = useMemo((): { chart: any | null; error: string | null } => {
+    const y = parseInt(inputYear, 10);
+    const m = parseInt(inputMonth, 10);
+    const d = parseInt(inputDay, 10);
 
-    const getEmptyChart = () => {
-      const emptyPalaces: Record<string, any> = {};
-      THAI_AT_16_PALACES.forEach((c) => {
-        emptyPalaces[c.id] = {
-          id: c.id,
-          name: c.name,
-          stars: [],
-          isMenh: false,
-          isThan: false,
-          batMon: "",
-        };
-      });
-      emptyPalaces["trung"] = {
-        id: "trung",
-        name: "Trung",
-        stars: [],
-        isMenh: false,
-        isThan: false,
-        batMon: "",
-      };
+    const hasPartialDate = Boolean(inputYear || inputMonth || inputDay || birthTime !== "");
+    const isIncomplete = !inputYear || !inputMonth || !inputDay || birthTime === "";
+    if (isIncomplete) {
+      return { chart: null, error: null };
+    }
 
+    if (isNaN(y) || isNaN(m) || isNaN(d) || y < 1900 || y > 2199 || m < 1 || m > 12 || d < 1 || d > 31) {
       return {
-        tichTue: 0,
-        kyDu: 0,
-        nguyen: 0,
-        cuc: 0,
-        tichGio: 0,
-        cucGio: 0,
-        tongSoKe: 0,
-        stars: [],
-        palaces: emptyPalaces,
-        menhCung: "t1",
-        thanCung: "t1",
-        daiVan: [{ palaceId: "t1", startAge: 1, endAge: 10, isCurrent: true }],
-        tieuVan: [],
-        theThuc: [],
-        binhPhap:
-          "Chưa có thông tin ngày giờ nên chỉ dùng bảng Cửu Cung cơ bản.",
-      } as any;
-    };
-
-    const isInvalid = !inputYear || !inputMonth || !inputDay || birthTime === "" || isNaN(y) || isNaN(m) || isNaN(d) || m < 1 || m > 12 || d < 1 || d > 31 || y < 1;
-
-    if (isInvalid) {
-      return null;
+        chart: null,
+        error: hasPartialDate ? "Ngày, tháng hoặc năm sinh không hợp lệ (hỗ trợ năm 1900–2199)." : null,
+      };
     }
 
     try {
@@ -716,7 +682,13 @@ Kiểm tra phần cuối bài trước: nếu có ý đang dở hãy viết nố
       let lDay = d;
 
       if (isLunarInput) {
-        const lunar = Lunar.fromYmd(y, m, d);
+        const lunar = Lunar.fromYmd(y, isLeapMonth ? -m : m, d);
+        if (lunar.getYear() !== y || Math.abs(lunar.getMonth()) !== m || lunar.getDay() !== d) {
+          return {
+            chart: null,
+            error: `Ngày Âm lịch ${d}/${m}${isLeapMonth ? " (nhuận)" : ""}/${y} không tồn tại.`,
+          };
+        }
         const solar = lunar.getSolar();
         sYear = solar.getYear();
         sMonth = solar.getMonth();
@@ -725,6 +697,17 @@ Kiểm tra phần cuối bài trước: nếu có ý đang dở hãy viết nố
         lMonth = Math.abs(lunar.getMonth());
         lDay = lunar.getDay();
       } else {
+        const checkDate = new Date(Date.UTC(y, m - 1, d));
+        if (
+          checkDate.getUTCFullYear() !== y ||
+          checkDate.getUTCMonth() + 1 !== m ||
+          checkDate.getUTCDate() !== d
+        ) {
+          return {
+            chart: null,
+            error: `Ngày Dương lịch ${d}/${m}/${y} không tồn tại.`,
+          };
+        }
         const solar = Solar.fromYmd(y, m, d);
         const lunar = solar.getLunar();
         lYear = lunar.getYear();
@@ -740,15 +723,24 @@ Kiểm tra phần cuối bài trước: nếu có ý đang dở hãy viết nố
         lunarYear: lYear,
         lunarMonth: lMonth,
         lunarDay: lDay,
+        isLeapMonth: isLunarInput ? isLeapMonth : false,
         gender: gender,
         viewingYear: viewingYear,
       };
-      return ThaiAtEngine.calculateChart(input);
+      return { chart: ThaiAtEngine.calculateChart(input), error: null };
     } catch (e) {
       console.error("Error calculating ThaiAtChart", e);
-      return getEmptyChart();
+      return {
+        chart: null,
+        error: isLunarInput
+          ? `Không thể lập quẻ: ngày Âm lịch ${d}/${m}${isLeapMonth ? " (nhuận)" : ""}/${y} không hợp lệ (có thể năm đó không có tháng nhuận ${m}).`
+          : `Không thể lập quẻ: ngày Dương lịch ${d}/${m}/${y} không hợp lệ.`,
+      };
     }
-  }, [inputDay, inputMonth, inputYear, birthTime, gender, isLunarInput, viewingYear]);
+  }, [inputDay, inputMonth, inputYear, birthTime, gender, isLunarInput, isLeapMonth, viewingYear]);
+
+  const thaiAtChart = chartState.chart;
+  const dateError = chartState.error;
 
   const currentYear = new Date().getFullYear();
   const currentAge = thaiAtChart?.viewingAge || (inputYear ? Math.max(1, viewingYear - Number(inputYear) + 1) : 1);
@@ -805,7 +797,7 @@ Kiểm tra phần cuối bài trước: nếu có ý đang dở hãy viết nố
 
       const timeLabel = birthTime !== "" ? `Giờ ${birthTime}:00` : "Chưa chọn giờ";
       const metadataItems: { label: string; value: string }[] = [
-        { label: "Thời gian lập quẻ", value: `${inputDay || date?.day || 1}/${inputMonth || date?.month || 1}/${inputYear || date?.year || 2026} (${timeLabel})` },
+        { label: "Thời gian lập quẻ", value: `${inputDay || date?.day || 1}/${inputMonth || date?.month || 1}/${inputYear || date?.year || currentYear} (${timeLabel})` },
       ];
 
       if (thaiAtChart) {
@@ -817,7 +809,7 @@ Kiểm tra phần cuối bài trước: nếu có ý đang dở hãy viết nố
         if (thaiAtChart.khachToan) metadataItems.push({ label: "Khách Toán", value: String(thaiAtChart.khachToan) });
       }
 
-      const fileName = `LuanGiai_ThaiAt_${inputDay || 1}_${inputMonth || 1}_${inputYear || 2026}`;
+      const fileName = `LuanGiai_ThaiAt_${inputDay || 1}_${inputMonth || 1}_${inputYear || currentYear}`;
 
       await exportAnalysisToPDF({
         title: "LUẬN GIẢI THÁI ẤT THẦN KINH",
@@ -960,7 +952,10 @@ Kiểm tra phần cuối bài trước: nếu có ý đang dở hãy viết nố
           <div className="flex bg-slate-100/80 rounded-lg p-0.5 shadow-inner border border-slate-200/55 h-[34px] items-center">
             <button
               type="button"
-              onClick={() => setIsLunarInput(false)}
+              onClick={() => {
+                setIsLunarInput(false);
+                setIsLeapMonth(false);
+              }}
               className={"flex-1 h-full rounded text-[10px] font-bold transition-all " + (!isLunarInput ? "bg-white text-amber-700 shadow-sm" : "text-slate-500 hover:text-slate-700")}
             >
               DL
@@ -973,11 +968,22 @@ Kiểm tra phần cuối bài trước: nếu có ý đang dở hãy viết nố
               ÂL
             </button>
           </div>
+          {isLunarInput && (
+            <label className="mt-1 inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-800 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={isLeapMonth}
+                onChange={(e) => setIsLeapMonth(e.target.checked)}
+                className="rounded border-emerald-400 text-emerald-600 focus:ring-emerald-500 w-3 h-3"
+              />
+              <span>Tháng nhuận</span>
+            </label>
+          )}
         </div>
         <div className="flex flex-col col-span-2">
           <div className="flex justify-between items-center mb-1">
             <label className="text-[9px] uppercase font-bold text-slate-400 leading-none">
-              Ngày Sinh {isLunarInput ? "(ÂL)" : "(DL)"}
+              Ngày Sinh {isLunarInput ? (isLeapMonth ? "(ÂL Nhuận)" : "(ÂL)") : "(DL)"}
             </label>
             <div className="flex items-center gap-2">
               {(inputDay || inputMonth || inputYear || birthTime) && (
@@ -988,6 +994,7 @@ Kiểm tra phần cuối bài trước: nếu có ý đang dở hãy viết nố
                     setInputMonth("");
                     setInputYear("");
                     setBirthTime("");
+                    setIsLeapMonth(false);
                   }}
                   className="text-[9px] font-bold text-slate-400 hover:text-rose-600 leading-none cursor-pointer"
                   title="Xóa trắng để tự điền lại"
@@ -999,6 +1006,8 @@ Kiểm tra phần cuối bài trước: nếu có ý đang dở hãy viết nố
                 type="button"
                 onClick={() => {
                   const now = new Date();
+                  setIsLunarInput(false);
+                  setIsLeapMonth(false);
                   setInputDay(String(now.getDate()));
                   setInputMonth(String(now.getMonth() + 1));
                   setInputYear(String(now.getFullYear()));
@@ -1035,11 +1044,19 @@ Kiểm tra phần cuối bài trước: nếu có ý đang dở hãy viết nố
             <div className="flex flex-col shrink-0 w-20">
               <input
                 type="number"
-                value={viewingYear}
+                value={viewingYearInput}
                 onChange={(e) => {
-                  const val = parseInt(e.target.value);
-                  if (!isNaN(val) && val > 1900 && val < 2200) setViewingYear(val);
-                  else if (e.target.value === "") setViewingYear(new Date().getFullYear());
+                  const raw = e.target.value;
+                  setViewingYearInput(raw);
+                  const val = parseInt(raw, 10);
+                  if (!isNaN(val) && val >= 1900 && val <= 2199) setViewingYear(val);
+                  else if (raw === "") setViewingYear(new Date().getFullYear());
+                }}
+                onBlur={() => {
+                  const val = parseInt(viewingYearInput, 10);
+                  if (isNaN(val) || val < 1900 || val > 2199) {
+                    setViewingYearInput(String(viewingYear));
+                  }
                 }}
                 title="Năm xem vận hạn chi tiết"
                 placeholder="Năm xem"
@@ -1052,19 +1069,23 @@ Kiểm tra phần cuối bài trước: nếu có ý đang dở hãy viết nố
 
       {!thaiAtChart ? (
         <div className="p-8 sm:p-12 text-center text-slate-500 bg-white rounded-3xl border border-dashed border-amber-300 shadow-sm flex flex-col items-center justify-center gap-3">
-          <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center text-2xl font-black">
-            ⚡
+          <div className={"w-12 h-12 rounded-2xl flex items-center justify-center text-2xl font-black " + (dateError ? "bg-rose-50 text-rose-600" : "bg-amber-50 text-amber-600")}>
+            {dateError ? "⚠️" : "⚡"}
           </div>
           <div>
-            <h3 className="text-base font-bold text-slate-800">Chưa lập quẻ Thái Ất Thần Kinh</h3>
-            <p className="text-xs text-slate-400 mt-1 max-w-md">
-              Vui lòng nhập ngày, tháng, năm sinh và chọn giờ ở trên để lập quẻ và an sao Thái Ất.
+            <h3 className="text-base font-bold text-slate-800">
+              {dateError ? "Ngày sinh không hợp lệ" : "Chưa lập quẻ Thái Ất Thần Kinh"}
+            </h3>
+            <p className={"text-xs mt-1 max-w-md " + (dateError ? "text-rose-600 font-medium" : "text-slate-400")}>
+              {dateError || "Vui lòng nhập ngày, tháng, năm sinh và chọn giờ ở trên để lập quẻ và an sao Thái Ất."}
             </p>
           </div>
           <button
             type="button"
             onClick={() => {
               const now = new Date();
+              setIsLunarInput(false);
+              setIsLeapMonth(false);
               setInputDay(String(now.getDate()));
               setInputMonth(String(now.getMonth() + 1));
               setInputYear(String(now.getFullYear()));
@@ -1201,9 +1222,11 @@ Kiểm tra phần cuối bài trước: nếu có ý đang dở hãy viết nố
                                     <span className="text-slate-500 font-semibold">Thân:</span>
                                     <span className="font-bold text-amber-700">{thaiAtChart.palaces[thaiAtChart.thanCung]?.name}</span>
                                   </div>
-                                  {trungInfo?.stars?.slice(0, 2).map((star: any, sIdx: number) => (
-                                    <span key={sIdx} className="text-[8px] font-semibold text-indigo-700 leading-tight truncate w-full">{star.name}</span>
-                                  ))}
+                                  <div className="flex flex-col items-center w-full max-h-[42px] overflow-y-auto no-scrollbar">
+                                    {trungInfo?.stars?.map((star: any, sIdx: number) => (
+                                      <span key={sIdx} className="text-[7.5px] font-semibold text-indigo-700 leading-tight truncate w-full">{star.name}</span>
+                                    ))}
+                                  </div>
                                 </div>
                               </div>
                             );
@@ -1211,11 +1234,11 @@ Kiểm tra phần cuối bài trước: nếu có ý đang dở hãy viết nố
 
                           const pInfo = thaiAtChart.palaces[cc.id];
                           return (
-                            <div key={i} className={"rounded-xl border border-solid border-amber-200 shadow-sm flex flex-col items-center justify-between p-1 transition-all " + (pInfo?.isMenh ? "bg-blue-50/80 ring-1 ring-blue-300" : pInfo?.isThan ? "bg-amber-50/80 ring-1 ring-amber-300" : "bg-white/80")}>
+                            <div key={i} className={"rounded-xl border border-solid border-amber-200 shadow-sm flex flex-col items-center justify-between p-1 transition-all overflow-hidden " + (pInfo?.isMenh ? "bg-blue-50/80 ring-1 ring-blue-300" : pInfo?.isThan ? "bg-amber-50/80 ring-1 ring-amber-300" : "bg-white/80")}>
                               <div className="text-[9.5px] sm:text-xs tracking-wider font-bold text-slate-700 uppercase leading-none mt-0.5">{cc.name} {cc.num}</div>
-                              <div className="flex flex-col items-center justify-center flex-grow overflow-hidden w-full">
-                                {pInfo?.stars?.slice(0, 3).map((star: any, sIdx: number) => (
-                                  <span key={sIdx} className={"text-[8px] sm:text-[9px] font-semibold leading-tight truncate w-full text-center " + (star.id === "thai_at" ? "text-red-600 font-bold" : star.type === "phu" ? "text-slate-400 text-[7.5px]" : "text-indigo-700")}>{star.name}</span>
+                              <div className="flex flex-col items-center justify-start flex-grow overflow-y-auto no-scrollbar w-full mt-0.5">
+                                {pInfo?.stars?.map((star: any, sIdx: number) => (
+                                  <span key={sIdx} className={"text-[7.5px] sm:text-[8.5px] font-semibold leading-tight truncate w-full text-center " + (star.id === "thai_at" ? "text-red-600 font-bold" : star.type === "phu" ? "text-slate-400 text-[7px]" : "text-indigo-700")}>{star.name}</span>
                                 ))}
                               </div>
                             </div>
@@ -1324,21 +1347,21 @@ Kiểm tra phần cuối bài trước: nếu có ý đang dở hãy viết nố
                   <div className="flex items-center gap-1.5">
                     <button
                       type="button"
-                      onClick={() => setViewingYear((y) => Math.max(1920, y - 1))}
+                      onClick={() => updateViewingYear(Math.max(1900, viewingYear - 1))}
                       className="px-2 py-1 bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded-lg font-bold text-amber-900 cursor-pointer"
                     >
                       −1 năm
                     </button>
                     <button
                       type="button"
-                      onClick={() => setViewingYear(new Date().getFullYear())}
+                      onClick={() => updateViewingYear(new Date().getFullYear())}
                       className="px-2 py-1 bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded-lg font-bold text-amber-900 cursor-pointer"
                     >
                       Năm nay
                     </button>
                     <button
                       type="button"
-                      onClick={() => setViewingYear((y) => y + 1)}
+                      onClick={() => updateViewingYear(Math.min(2199, viewingYear + 1))}
                       className="px-2 py-1 bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded-lg font-bold text-amber-900 cursor-pointer"
                     >
                       +1 năm
@@ -1441,7 +1464,7 @@ Kiểm tra phần cuối bài trước: nếu có ý đang dở hãy viết nố
                           <button
                             type="button"
                             onClick={() => {
-                              setViewingYear(ms.year);
+                              updateViewingYear(ms.year);
                               setActiveForecastTab("year");
                             }}
                             className="text-[10px] font-bold px-2 py-0.5 bg-amber-100 hover:bg-amber-200 text-amber-900 rounded-md cursor-pointer"
