@@ -1754,10 +1754,12 @@ Kiểm tra phần cuối bài trước: nếu có ý đang dở hãy viết nố
                                     </button>
                                   </div>
                                 )}
-                                <div className="w-full min-w-0 max-w-full text-[12.5px] sm:text-[13px] leading-[1.6] font-sans markdown-body px-2.5 py-2.5 sm:px-4 sm:py-3.5 select-text overflow-x-auto break-words">
+                                <div className="w-full min-w-0 max-w-full text-[14px] leading-[1.7] font-sans markdown-body px-2.5 py-2.5 sm:px-4 sm:py-3.5 select-text overflow-x-auto break-words">
                                   {msg.text ? (
                                     <>
-                                      <Markdown rehypePlugins={[rehypeRaw]} remarkPlugins={[remarkGfm]}>{cleanLatexMath(stripAiDisclaimer(msg.text))}</Markdown>
+                                      <div className="thaiat-ai-markdown text-[14px] leading-[1.7]">
+                                        <Markdown rehypePlugins={[rehypeRaw]} remarkPlugins={[remarkGfm]}>{cleanLatexMath(stripAiDisclaimer(msg.text))}</Markdown>
+                                      </div>
                                       {idx === thaiAtChat.length - 1 && isAiLoading && (
                                         <div className="mt-3 pt-2.5 border-t border-dashed border-amber-800/15 flex items-center justify-between gap-3 bg-amber-800/5 p-2 sm:p-2.5 rounded-xl animate-pulse">
                                           <div className="flex items-center gap-2 text-xs font-sans font-semibold uppercase text-amber-900 tracking-wide">
