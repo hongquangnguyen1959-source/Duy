@@ -72,16 +72,20 @@ export const isTruncatedText = (text: string): boolean => {
   const boldMatches = trimmed.match(/\*\*/g);
   if (boldMatches && boldMatches.length % 2 !== 0) return true;
 
-  // Ends with bullet/numbering marker
-  if (/(•|\*|-|\d+\.|\d+\))\s*$/.test(trimmed)) return true;
+  // Strip trailing closing markdown emphasis markers for punctuation/marker checks
+  const withoutClosingBold = trimmed.replace(/(?:\*\*|\*|_)+\s*$/, '').trimEnd();
 
-  // Ends with incomplete word/conjunction/preposition
-  const endsWithIncompleteWord = /(,|-|—|–|…|và|là|hoặc|như|nhưng|bởi|vì|mà|nên|tại|với|của|trong|ngoài|khi|được|cho|có|phải|gồm|bao\s+gồm|về|ở|theo|các|những|một|do)\s*$/i.test(trimmed);
+  // Ends with bullet/numbering marker (not bold closing **)
+  if (/(?:^|\s)(?:•|\*|-|\d+\.|\d+\))\s*$/.test(withoutClosingBold)) return true;
+
+  // Ends with incomplete word/conjunction/preposition (require whitespace/start boundary)
+  const endsWithIncompleteWord = /(?:^|\s)(?:và|là|hoặc|như|nhưng|bởi|vì|mà|nên|tại|với|của|trong|ngoài|khi|được|cho|có|phải|gồm|bao\s+gồm|về|ở|theo|các|những|một|do)\s*$/i.test(withoutClosingBold) ||
+    /(,|—|–|…|-)\s*$/.test(withoutClosingBold);
   if (endsWithIncompleteWord) return true;
 
-  // Clean endings with punctuation or closing tags
-  const lastChar = trimmed.slice(-1);
-  if (/[.!?:"`\]}\n\)>]/.test(lastChar) || trimmed.endsWith("</div>") || trimmed.endsWith("</p>")) {
+  // Clean endings with punctuation, table pipe, or closing tags
+  const lastChar = withoutClosingBold.slice(-1);
+  if (/[.!?:"`\]}\n\)>|]/.test(lastChar) || trimmed.endsWith("</div>") || trimmed.endsWith("</p>")) {
     return false;
   }
 
@@ -556,12 +560,14 @@ export const TuViTab: React.FC<TuViProps> = ({ onRequireApiKey }) => {
         ];
         const giapCungStr = `Giáp Cung ${gp1Cell.cung} (${gp1Cell.canChi}: ${gp1Stars.join(', ') || 'Không'}) và Cung ${gp2Cell.cung} (${gp2Cell.canChi}: ${gp2Stars.join(', ') || 'Không'})`;
 
-        // 5. Phi Hóa Tứ Hóa từ Can cung này
+        // 5. Phi Hóa Tứ Hóa từ Can cung này (Ly Tâm) & Tự Hóa Hướng Tâm (từ đối cung)
         const phiHoaSummary = activeChartData.phiHoaByPalace?.[idx]?.summary || 'Chưa xác định';
+        const huongTamSummary = activeChartData.huongTamTuHoaByPalace?.[idx]?.summary || 'Không có';
 
         return `[Cung ${c.cung} (Địa chi: ${c.canChi})]${labelStr}:
    - Bản cung: Hành ${c.cungHanh}, Vòng Trường Sinh: ${c.trangSinh}, Đại Hạn: ${c.daiHan}-${c.daiHan + 9} tuổi, Tiểu Hạn Chi: ${c.tieuHanChi || ''}, Lưu Nguyệt năm ${activeChartData.viewingYear || viewingYear}: ${c.nguyetHan || ''}, Chính tinh: ${chinh.join(', ') || 'Vô Chính Diệu'}, Phụ tinh: ${[...phu, ...tt].join(', ') || 'Không'}.
-   - Phi Hóa Tứ Hóa từ Can cung này: ${phiHoaSummary}.
+   - Phi Hóa Tứ Hóa (và Tự Hóa Ly Tâm) từ Can cung này: ${phiHoaSummary}.
+   - Tự Hóa Hướng Tâm (do Can đối cung chiếu vào): ${huongTamSummary}.
    - Sao Lưu Niên năm ${activeChartData.viewingYear || viewingYear} đóng trực tiếp tại cung này: ${luuStars.join(', ') || 'Không có sao Lưu đóng trực tiếp (chịu tác động từ sao Lưu hội chiếu ở Xung Chiếu & Tam Hợp)'}.
    - Xung Chiếu: ${xungChieuStr}.
    - Tam Hợp: ${tamHopStr}.
@@ -716,6 +722,10 @@ THÔNG TIN CỦA ĐƯƠNG SỐ CẦN LƯU Ý KHI LUẬN GIẢI:
 - Ngày sinh Âm lịch: ${activeChartData?.lunarDate || 'Chưa xác định'} (${activeChartData?.lunarYearName || 'Chưa xác định'})
 - Ngũ hành bản mệnh: ${activeChartData?.menh || 'Chưa xác định'}
 - Cục khí: ${activeChartData?.cuc || 'Chưa xác định'}
+- Quan hệ Ngũ Hành Mệnh - Cục (ĐÃ TÍNH SẴN, CẤM SUY LUẬN NGƯỢC): ${activeChartData?.menhCucRelation || 'Chưa xác định'}
+- Âm Dương Thuận/Nghịch lý (ĐÃ TÍNH SẴN THEO TUỔI & ĐỊA CHI CUNG MỆNH, CẤM NHẦM): ${activeChartData?.amDuongLy || 'Chưa xác định'}
+- Tam hợp Vòng Thái Tuế tại Mệnh: ${activeChartData?.vongThaiTueMenh || 'Chưa xác định'} | tại Thân: ${activeChartData?.vongThaiTueThan || 'Chưa xác định'}
+- Vị trí Thái Dương & Thái Âm (Chuẩn Tân Biên): ${activeChartData?.nhatNguyetPositions || 'Chưa xác định'}
 - Vị trí Cung Mệnh: ${activeChartData?.cungMenh || 'Chưa xác định'}
 - Vị trí Cung Thân (BẮT BUỘC GHI ĐÚNG 100%, TUYỆT ĐỐI KHÔNG NHẦM SANG CUNG KHÁC): ${thanPositionDetail}
 - Chủ Mệnh: ${activeChartData?.chuMenh || 'Chưa xác định'} | Chủ Thân: ${activeChartData?.chuThan || 'Chưa xác định'}
@@ -761,8 +771,8 @@ QUY TẮC LUẬN GIẢI TOÀN DIỆN SAO BẢN CUNG VÀ HỘI CHIẾU (CỰC K�
 - ĐẶC BIỆT CHÚ Ý TRẠNG THÁI ĐẮC HÃM: Ký tự đắc hãm nằm trong ngoặc đơn bên cạnh sao ở dữ liệu truyền vào (Ví dụ: "Thái Dương (H)" nghĩa là Thái Dương Hãm địa, "Thái Dương (Đ)" nghĩa là Thái Dương Đắc địa). Bạn phải tôn trọng 100% các ký hiệu đắc hãm này (M: miếu địa, V: vượng địa, Đ: đắc địa, B: bình hòa, H: hãm địa) từ dữ liệu truyền xuống để luận giải chính xác!
 - SỰ LIÊN KẾT CÁC CUNG (NHẤT THIẾT PHẢI CÓ): BẠN KHÔNG ĐƯỢC CHỈ XEM XÉT NỘI TRONG CHÍNH CUNG. Mọi cung vị BẮT BUỘC phải được kết hợp, pha trộn và phân tích chung với các sao từ TAM HỢP CHIẾU (2 cung tam giác), XUNG CHIẾU (cung đối diện) và NHỊ HỢP (cung kế cận theo nguyên lý). Sự giao thoa của các sao chiếu về sẽ quyết định bản chất thật sự của 1 cung vị. Hãy luôn nhắc đến sao hội chiếu khi luận.
 - TRƯỜNG PHÁI LUẬN GIẢI TỔNG HỢP (YÊU CẦU BẮT BUỘC): Để luận một cách CHUẨN XÁC và CHUYÊN SÂU nhất, bạn PHẢI TÍCH HỢP TẤT CẢ các trường phái Tử Vi sau đây vào bài luận:
-  1. TỬ VI NAM PHÁI: Phân tích sâu sắc tính lý của các sao, sự tương tác của chính tinh, phụ tinh đóng tại bản cung, tam hợp chiếu (Thái Tuế, Tuế Phá, Tang Môn, Thiếu Âm/Thiếu Dương), xung chiếu, và nhị hợp. Phân tích sâu về đắc - hãm, vượng suy của 14 chính tinh và 108 phụ tinh.
-  2. TỬ VI BẮC PHÁI KHÂM THIÊN TỨ HÓA (THẦY CHIẾN NGUYỄN & CHU THANH SEN - TUYỂN TẬP 1 ĐẾN 5): Triển khai vận dụng tối đa lý thuyết Khâm Thiên Tứ Hóa toàn tập (Tập 1, 2, 3, 4, 5): Lai Nhân Cung (nguồn cội tiên thiên bố khí), Sinh Niên Tứ Hóa, Phi Hóa Lộc-Quyền-Khoa-Kỵ (Hóa Nhập, Hóa Xuất, Hóa Kỵ xung chiếu), Tự Hóa (Ly Tâm & Hướng Tâm), Thất Tinh Định Điểm (trọng tâm vận mệnh), Cung Tật Ách (nguồn gốc vạn vật, bản ngã sâu kín, Khí Số Vị tại Huynh Đệ), Tứ Chính Vị (Mệnh, Thiên, Tử, Điền & nguyên tắc Phi Hóa đồng loại/dị loại, Phá Khố), Phân biệt Tự Hóa Kỵ (nội sinh) vs Phi Kỵ nhập cung (ngoại lực nhân quả), Khái niệm "Nợ" (Kỵ nhập Mệnh/Tật/Phúc) và cơ chế Chuyển Kỵ, Cộng Nghiệp, các tổ hợp Xuyến Liên, Phản Bối, Bình Hoành, Tượng Ẩn/Tượng Hiển, Dụ Sát/Dụ Phát, Lộc Tùy Kỵ Tẩu, Kỵ Phi Phục tam điểm để vạch trần tuyến Mệnh Tật, tuyến Tài Phúc, tuyến Quan Di, tuyến Phu Nô, tuyến nhân quả và những duyên nợ tiềm ẩn.
+  1. TỬ VI NAM PHÁI: Phân tích sâu sắc tính lý của các sao, sự tương tác của chính tinh, phụ tinh đóng tại bản cung, tam hợp chiếu thuộc 4 vòng Thái Tuế (Thái Tuế – Quan Phù – Bạch Hổ; Thiếu Dương – Tử Phù – Phúc Đức; Tang Môn – Tuế Phá – Điếu Khách; Thiếu Âm – Long Đức – Trực Phù), xung chiếu, và nhị hợp. Phân tích sâu về đắc - hãm, vượng suy của 14 chính tinh và 108 phụ tinh.
+  2. TỬ VI BẮC PHÁI KHÂM THIÊN TỨ HÓA (THẦY CHIẾN NGUYỄN & CHU THANH SEN - TUYỂN TẬP 1 ĐẾN 5): Triển khai vận dụng tối đa lý thuyết Khâm Thiên Tứ Hóa toàn tập (Tập 1, 2, 3, 4, 5): Lai Nhân Cung (nguồn cội tiên thiên bố khí), Sinh Niên Tứ Hóa, Phi Hóa Lộc-Quyền-Khoa-Kỵ (Hóa Nhập, Hóa Xuất, Hóa Kỵ xung chiếu), Tự Hóa (Ly Tâm & Hướng Tâm), Thất Tinh Định Điểm (trọng tâm vận mệnh), Cung Tật Ách (nguồn gốc vạn vật, bản ngã sâu kín, Khí Số Vị của Tật Ách nằm tại Huynh Đệ — tức Quan Lộc của Tật Ách), Tứ Chính Vị (Mệnh, Thiên, Tử, Điền & nguyên tắc Phi Hóa đồng loại/dị loại, Phá Khố), Phân biệt Tự Hóa Kỵ (nội sinh) vs Phi Kỵ nhập cung (ngoại lực nhân quả), Khái niệm "Nợ" (Kỵ nhập Mệnh/Tật/Phúc) và cơ chế Chuyển Kỵ, Cộng Nghiệp, các tổ hợp Xuyến Liên, Phản Bối, Bình Hoành, Tượng Ẩn/Tượng Hiển, Dụ Sát/Dụ Phát, Lộc Tùy Kỵ Tẩu, Kỵ Phi Phục tam điểm để vạch trần tuyến Mệnh Tật, tuyến Tài Phúc, tuyến Quan Di, tuyến Phu Nô, tuyến nhân quả và những duyên nợ tiềm ẩn.
   3. KHOA HỌC THỰC CHỨNG & CẢI MỆNH KỶ LUẬT: Chuyển hóa sát tinh hãm địa (Kình Dương, Đà La, Không Kiếp, Hỏa Linh, Thiên Hình) thành động lực bứt phá, tính quyết đoán, bản lĩnh xông pha và năng lực chuyên môn thời đại mới.
   4. KIẾN THỨC TỪ ĐIỂN TỊCH & SÁCH TỬ VI NGHIỆM LÝ: Áp dụng các kiến thức thực tiễn, nghiệm lý thực chiến từ các cổ thư và sách Tử Vi Nghiệm Lý. Vận dụng tinh chuẩn các cách cục đặc thù, các câu phú, kinh nghiệm giải đoán đã được kiểm chứng vào luận giải.
   -> Sự kết hợp toàn diện các trường phái này phải vạch trần mọi sự tinh vi nhất, mang lại cái nhìn sắc sảo, chính xác và sâu sắc nhất cho từng cung vị.
@@ -816,22 +826,22 @@ Phối hợp xem xét đồng thời 3 yếu tố: Cung Phụ Mẫu (thực th�
   + Sự xuất hiện của các bại tinh chủ về tang chế: Tang Môn (tang tóc), Bạch Hổ (huyết quang), Thiên Khốc, Thiên Hư (nước mắt, sự trống rỗng) đóng ngay tại bản cung Phụ Mẫu.
 - Sao Thái Dương (Nhật):
   + Thái Dương là tinh hiệu đại diện tối cao cho người cha (và người đàn ông trụ cột).
-  + Nếu Thái Dương rơi vào trạng thái Hãm địa (đóng tại các cung ban đêm từ Thân đến Sửu) lại gặp thêm Hóa Kỵ (ám hại, thị phi) hoặc Tuần/Triệt án ngữ, đó là cách cục "Nhật trầm bóng xế", người cha sức khỏe suy kiệt hoặc dễ gặp tai ương từ sớm.
-  + Trường hợp đặc biệt: Thái Dương tuy Miếu địa (rực rỡ ở đường sáng hoặc vị trí sáng đẹp, ví dụ ở Ngọ) nhưng cung Phụ Mẫu lại bị tàn phá quá nặng bởi các hung sát tinh như Không Kiếp, Kình Dương, Thiên Hư. Đây là cách cục "Cha cực thịnh nhưng bỗng nhiên đứt gãy" (như mặt trời lặn đột ngột giữa trưa), dẫn đến nguy cơ cha gặp biến cố lớn hoặc mất sớm khi con còn nhỏ.
+  + Nếu Thái Dương rơi vào trạng thái Hãm địa (đóng tại các cung Thân, Dậu, Tuất, Hợi, Tý theo chuẩn Tân Biên; còn tại Sửu và Mùi là Đắc địa đồng lâm Nhật Nguyệt nhưng vẫn cần xét kỹ sáng tối và sát/kỵ tinh) lại gặp thêm Hóa Kỵ (ám hại, thị phi) hoặc Tuần/Triệt án ngữ, đó là cách cục "Nhật trầm bóng xế", người cha sức khỏe suy kiệt hoặc dễ gặp tai ương từ sớm.
+  + Trường hợp đặc biệt: Thái Dương tuy Miếu địa (rực rỡ ở Tỵ, Ngọ) nhưng cung Phụ Mẫu lại bị tàn phá quá nặng bởi các hung sát tinh như Không Kiếp, Kình Dương, Thiên Hư. Đây là cách cục "Cha cực thịnh nhưng bỗng nhiên đứt gãy" (như mặt trời lặn đột ngột giữa trưa), dẫn đến nguy cơ cha gặp biến cố lớn hoặc mất sớm khi con còn nhỏ.
 - Tuyến Đại Vận niên thiếu (0 - 20 tuổi):
   + Nếu trong các đại vận đầu tiên của cuộc đời đương số đi qua các cung vị có sát tinh bùng nổ, xung sát trực tiếp vào cung Phụ Mẫu hoặc sao Thái Dương, đó chính là thời điểm dễ phát sinh biến cố.
 
 2. LUẬN VỀ MẸ MẤT SỚM (Hình khắc/Yểu chiết của người Mẹ):
-Tương tự như cha, việc xem xét người mẹ đòi hỏi sự quan sát song hành của Cung Huynh Đệ (theo trường phái nghiệm lý thực chứng), Sao Thái Âm (linh hồn/nhân dạng người mẹ), và sự tương tác tại Cung Phụ Mẫu.
+Tương tự như cha, việc xem xét người mẹ đòi hỏi sự quan sát song hành của Cung Huynh Đệ (theo phép Lập Thái Cực & nghiệm lý thực chứng), Sao Thái Âm (linh hồn/nhân dạng người mẹ), và sự tương tác tại Cung Phụ Mẫu.
 - Tại sao lại xem Cung Huynh Đệ cho Mẹ?
-  Trong sơ đồ 12 cung xoay vòng của Tử Vi Nghiệm Lý (cụ Thiên Lương), cung Huynh Đệ chính là "Phụ Mẫu của Phu Thê" (cha mẹ vợ/chồng), đồng thời ở thế nhị hợp/giáp cung mật thiết với cung Phụ Mẫu. Đặc biệt, đối với Nam mệnh, cung Huynh Đệ biểu thị cho dòng máu và người mẹ mang nặng đẻ đau. Khi cung này bị tàn phá, người mẹ dễ gánh chịu tai ương.
+  Trong phép Lập Thái Cực 12 cung (cũng như Tử Vi Nghiệm Lý / Khâm Thiên Tứ Hóa), khi lấy Cung Phụ Mẫu là vị trí của Cha thì **Phu Thê của Phụ Mẫu chính là Cung Huynh Đệ** (Phụ Mẫu + 10 cung ≡ Huynh Đệ) — tức là Mẫu vị (người Mẹ, áp dụng chung cho cả Nam mệnh và Nữ mệnh). Ngoài ra, Cung Huynh Đệ còn đồng thời là "Phụ Mẫu của Phu Thê" (cha mẹ vợ/chồng khi xét trong mục Phu Thê). Khi cung này bị tàn phá nặng bởi sát/kỵ tinh, người mẹ dễ vất vả hoặc gánh chịu tai ương.
 - Cung Huynh Đệ & Cung Phụ Mẫu hội sát tinh cực nặng:
   + Cung Huynh Đệ có các chính tinh mang tính biến động, hao tán đóng hãm địa như Phá Quân (H) (hao tán, bão giông), Vũ Khúc (H) (cô độc, hình khắc).
   + Hội tụ các bộ sao: Đà La (H) (bệnh tật âm ỉ, u sầu), Hóa Kỵ (ám hại), Địa Kiếp (H), và Thiên Riêu (máu huyết, phụ khoa).
   + Sự xuất hiện của các sao nằm trong vòng Thái Tuế mang tính bất đắc chí như Tang Môn, Điếu Khách, Khốc, Hư vây hãm cung Huynh Đệ.
 - Sao Thái Âm (Nguyệt):
   + Thái Âm là tinh hiệu đại diện tối cao cho người mẹ (và người phụ nữ trong gia đình).
-  + Thái Âm bị Hãm địa (đóng tại các cung ban ngày từ Dần đến Mùi), lại ngộ thêm Kình Dương, Đà La, Không Kiếp hoặc bị Hóa Kỵ xâm hại (tạo thành cách cục "Nguyệt bị mây mờ che phủ"). Người mẹ dễ suy giảm tuổi thọ, vất vả đơn chiếc hoặc mắc các bệnh liên quan đến khí huyết, nội tiết, u bướu.
+  + Thái Âm bị Hãm địa (đóng tại các cung ban ngày từ Dần, Mão, Thìn, Tỵ, Ngọ theo chuẩn Tân Biên; còn tại Sửu và Mùi là Đắc địa nhưng vẫn dễ suy giảm lực nếu ngộ sát/kỵ), lại ngộ thêm Kình Dương, Đà La, Không Kiếp hoặc bị Hóa Kỵ xâm hại (tạo thành cách cục "Nguyệt bị mây mờ che phủ"). Người mẹ dễ suy giảm tuổi thọ, vất vả đơn chiếc hoặc mắc các bệnh liên quan đến khí huyết, nội tiết, u bướu.
 
 3. LUẬN VỀ ANH EM MẤT SỚM (Yểu chiết của Huynh Đệ):
 Để xem trong gia đình có anh chị em bị mất sớm (sảy thai, mất khi còn đỏ hỏn, hoặc mất trẻ), người luận số tập trung vào Cung Huynh Đệ (thực thể anh em) và Cung Nô Bộc (xung chiếu).
@@ -877,8 +887,9 @@ ${cauTrucInstruction}
 `;
 
         const trimmedQuestion = questionToUse.trim();
-        const isContinuation = /^(viết|luận|nói|tiếp|tiếp\s*tục)\s*(tiếp|tục|thêm|nốt|nữa)?/i.test(trimmedQuestion) ||
-          /^(tiếp\s*tục|viết\s*tiếp|luận\s*tiếp|hãy\s*viết\s*tiếp)/i.test(trimmedQuestion);
+        const isContinuation =
+          /^(?:hãy\s+)?(?:viết|luận|nói)\s+(?:tiếp|tiếp\s*tục|nốt|thêm)(?:\s+(?:đi|nhé|ạ|nha|ngay|phần\s+còn\s+lại|phần\s+sau))?\s*[.!]*$/i.test(trimmedQuestion) ||
+          /^(?:tiếp|tiếp\s*tục|viết\s*tiếp|luận\s*tiếp|nói\s*tiếp)(?:\s+(?:đi|nhé|ạ|nha|ngay|phần\s+còn\s+lại|phần\s+sau))?\s*[.!]*$/i.test(trimmedQuestion);
 
         if (isContinuation && tuviChat.length > 0) {
           let lastModelIdx = -1;
@@ -935,14 +946,17 @@ YÊU CẦU BẮT BUỘC:
 
             let combinedTotal = lastText + (lastText.endsWith('\n') ? '' : ' ') + fullContinuation;
 
-            // Auto-continue loop if still truncated
+            // Auto-continue loop if still truncated (luôn cập nhật lịch sử tạm bằng combinedTotal mới nhất)
             let autoRetryCount = 0;
             while (isTruncatedText(combinedTotal) && autoRetryCount < 3) {
               autoRetryCount++;
               setPhaseText(`🔮 Đang tự động viết tiếp (Lần ${autoRetryCount}/3)...`);
               const subSnippet = combinedTotal.slice(-250);
               const subContPrompt = `[YÊU CẦU TỰ ĐỘNG NỐI TIẾP]: Đoạn luận giải vừa bị ngắt dở ở: "...${subSnippet}". Hãy BẮT ĐẦU VIẾT NỐI TIẾP NGAY LẬP TỨC từ vị trí này để hoàn thành câu trả lời, không lặp lại, không chào hỏi.`;
-              const subApiContents = sanitizeApiContents(tuviChat, subContPrompt, imageInfo);
+              const updatedChatForRetry = tuviChat.map((m, idx) =>
+                idx === lastModelIdx ? { ...m, text: combinedTotal } : m
+              );
+              const subApiContents = sanitizeApiContents(updatedChatForRetry, subContPrompt, null);
 
               const subStream = await aiInstance.models.generateContentStream({
                 model: getGeminiModel(),
@@ -992,10 +1006,10 @@ YÊU CẦU BẮT BUỘC:
             prompt: `Hãy thực hiện PHẦN 1 của bài luận giải chân thực, sâu sắc lá số tử vi.
 PHẦN 1 bắt buộc phải bao gồm các đề mục sau. LƯU Ý TỐI QUAN TRỌNG: Hãy luận giải NGHE THẬT CHI TIẾT SÂU SẮC toàn cục mỗi cung, nhưng phần GHI Ý NGHĨA TỪNG SAO LẺ CHỈ CẦN TÓM TẮT TRONG NGOẶC ĐƠN, không diễn giải sao dài dòng.
 - **Đánh giá Tổng Quan**: 
-  + **Mệnh Cục & Ngũ hành bản mệnh**: Đánh giá tương sinh/tương khắc giữa Mệnh (${activeChartData?.menh || ''}) và Cục (${activeChartData?.cuc || ''}), khái quát ngũ hành bản mệnh.
-  + **Âm Dương Thuận/Nghịch lý**: Phân tích yếu tố âm dương thuận lý hay nghịch lý dựa vào năm sinh (${activeChartData?.lunarYearName || ''}) và can chi cung Mệnh (${menhCell?.canChi || ''}).
+  + **Mệnh Cục & Ngũ hành bản mệnh**: Đánh giá tương sinh/tương khắc giữa Mệnh (${activeChartData?.menh || ''}) và Cục (${activeChartData?.cuc || ''}) — **ghi đúng kết quả đã tính: ${activeChartData?.menhCucRelation || ''}**, tuyệt đối không suy luận ngược chiều sinh khắc.
+  + **Âm Dương Thuận/Nghịch lý**: Dựa trên Âm/Dương của năm sinh (${activeChartData?.lunarYearName || ''}) và **Địa Chi cung Mệnh** (${menhCell?.zodiac || menhCell?.canChi || ''}: Tí/Dần/Thìn/Ngọ/Thân/Tuất là Dương, Sửu/Mão/Tị/Mùi/Dậu/Hợi là Âm) — **ghi đúng kết quả đã tính: ${activeChartData?.amDuongLy || ''}**.
   + **Vòng Tràng Sinh**: Phân tích xem Mệnh (${menhCell?.trangSinh || ''}) và Thân (${thanCell?.trangSinh || ''}) đóng ở vào giai đoạn nào của vòng Tràng Sinh, chi phối nội lực ra sao.
-  + **Vòng Thái Tuế**: Nhận định xem Mệnh đóng ở vùng Thái Tuế, Tuế Phá, Tang Môn hay Thiếu Âm/Thiếu Dương... mang ý nghĩa gì về tính cách xã hội.
+  + **Vòng Thái Tuế**: Nhận định Mệnh thuộc tam hợp **${activeChartData?.vongThaiTueMenh || ''}** và Thân thuộc tam hợp **${activeChartData?.vongThaiTueThan || ''}**, mang ý nghĩa gì về tư cách và cách ứng xử xã hội.
   + **Đề cao tự cường cải số**: Bác bỏ mê tín, nhắc nhở đương số về khả năng rèn luyện.
 - ### **1. CUNG MỆNH (${thanCuLabel} - đóng tại ${menhCell?.canChi || ''}) & TAM HỢP MỆNH** (Bắt buộc phân tích rạch ròi chi tiết, chỉ ra 2 phần: Mặt tốt và Mặt xấu (Nhược điểm, thói xấu) của đương số. Kết hợp chặt chẽ chính cung, xung chiếu, tam hợp, nhị hợp)
 - ### **CUNG THÂN (${thanCuLabel} - đóng tại ${thanCell?.canChi || ''})**:
@@ -1070,7 +1084,7 @@ PHẦN 6 bắt buộc phải bao gồm các cung vị tiếp theo:
   + **${fatherInLawRole} & Tương tác 2 chiều với Đương số**: dựa vào **Cung Huynh Đệ** [Phụ Mẫu của Phu Thê] & Phi Hóa Huynh Đệ ↔ Mệnh/Tật/Phúc/Điền/Phu Thê.
   + **${motherInLawRole} & Tương tác 2 chiều với Đương số**: dựa vào **Cung Tử Tức** [Phu Thê của Huynh Đệ / Mẫu vị của Phu Thê] (đối chiếu bổ trợ Cung Huynh Đệ) & Phi Hóa Tử Tức ↔ Mệnh/Tật/Phúc/Điền/Phu Thê; đánh giá chuyện **ở chung hay ở riêng** dựa vào Cung Điền Trạch là tổ ấm chung.
   YÊU CẦU ĐỘ DÀI: Từng người ${spouseRole} và từng người ${fatherInLawRole.toLowerCase()}/${motherInLawRole.toLowerCase()} PHẢI được viết thành 1 đoạn văn dài, ít nhất 4-5 câu phức tạp dồi dào ý tưởng, đủ cả mặt tốt lẫn mặt xấu trong tính cách và tương tác thực tế. KHÔNG XÀI GẠCH ĐẦU DÒNG CỤT LỦN CHO CÁC MỤC NÀY.)
-- ### **12. CUNG HUYNH ĐỆ** (Anh em ruột thịt. ĐẶC BIỆT: CHỈ luận về anh em ruột thịt của đương số, phân tích kỹ chính cung, xung chiếu, tam hợp, nhị hợp. TUYỆT ĐỐI KHÔNG luận ${fatherInLawRole.toLowerCase()} ở đây. ĐẶC BIỆT: Áp dụng sát "QUY TẮC LUẬN GIẢI HÌNH KHẮC LỤC THÂN" để xem trên lá số gia đạo đương số có dấu hiệu hao tổn nhân đinh, sảy thai/hư thai, anh chị em mất lúc trẻ hay u sầu bệnh tật dựa vào Không Kiếp, Tang Hổ, Phá Toái, Tuần Triệt tại Huynh Đệ, hoặc Thái Âm hãm... ĐỒNG THỜI BẮT BUỘC PHẢI NÊU RÕ: **"Các trường hợp thực tế anh chị em không mất sớm như lá số"** — ví dụ: ứng vào ca sảy thai/bỏ thai của mẹ trước/sau khi sinh đương số, đương số là con một/ít anh em, có anh em khác dòng/anh em nuôi, anh chị em lớn lên sống xa cách mỗi người một phương, khắc khẩu bất đồng quan điểm, hoặc anh chị em đã ứng hạn qua phẫu thuật, thương tật, biến cố tài chính hay có sao cứu giải)
+- ### **12. CUNG HUYNH ĐỆ** (Anh em ruột thịt. ĐẶC BIỆT: CHỈ luận về anh em ruột thịt của đương số, phân tích kỹ chính cung, xung chiếu, tam hợp, nhị hợp. TUYỆT ĐỐI KHÔNG luận ${fatherInLawRole.toLowerCase()} ở đây. ĐẶC BIỆT: Áp dụng sát "QUY TẮC LUẬN GIẢI HÌNH KHẮC LỤC THÂN" để xem trên lá số gia đạo đương số có dấu hiệu hao tổn nhân đinh, sảy thai/hư thai, anh chị em mất lúc trẻ hay u sầu bệnh tật dựa vào Không Kiếp, Tang Hổ, Phá Toái, Tuần Triệt tại Huynh Đệ, hoặc Thái Âm hãm địa tại Dần–Ngọ / ngộ sát kỵ... ĐỒNG THỜI BẮT BUỘC PHẢI NÊU RÕ: **"Các trường hợp thực tế anh chị em không mất sớm như lá số"** — ví dụ: ứng vào ca sảy thai/bỏ thai của mẹ trước/sau khi sinh đương số, đương số là con một/ít anh em, có anh em khác dòng/anh em nuôi, anh chị em lớn lên sống xa cách mỗi người một phương, khắc khẩu bất đồng quan điểm, hoặc anh chị em đã ứng hạn qua phẫu thuật, thương tật, biến cố tài chính hay có sao cứu giải)
 
 LƯU Ý CỰC KỲ QUAN TRỌNG:
 Đọc kỹ phần cuối bài trước. Nếu bị ngắt quãng, PHẢI VIẾT NỐI TIẾP câu/ý dang dở lập tức để hoàn thiện. Sau đó mới xuống dòng kép (\`\n\n\`) bắt đầu "### 10. CUNG TỬ TỨC".
@@ -1331,7 +1345,7 @@ Người dùng đã tải lên hình ảnh có kèm câu hỏi trong đó (chữ
           }
         }
         
-        // Auto-continuation if response was cut off mid-way
+        // Auto-continuation if response was cut off mid-way (luôn kèm câu hỏi hiện tại và fullResp đã sinh)
         let autoRetryCount = 0;
         while (isTruncatedText(fullResp) && autoRetryCount < 3) {
           autoRetryCount++;
@@ -1339,7 +1353,12 @@ Người dùng đã tải lên hình ảnh có kèm câu hỏi trong đó (chữ
           const snippet = fullResp.slice(-250);
           const continuationPrompt = `[YÊU CẦU TỰ ĐỘNG NỐI TIẾP]: Đoạn luận giải Tử Vi của bạn vừa bị ngắt dở ở: "...${snippet}". Hãy BẮT ĐẦU VIẾT NỐI TIẾP NGAY LẬP TỨC từ vị trí dừng dở dang này để hoàn thành trọn vẹn câu trả lời, tuyệt đối không lặp lại bất kỳ câu chữ nào đã xuất hiện trước đó, không chào hỏi lại.`;
 
-          const continuationApiContents = sanitizeApiContents(tuviChat, continuationPrompt, imageInfo);
+          const updatedHistoryForCont = [
+            ...tuviChat,
+            { role: 'user' as const, text: userPrompt, imageInfo },
+            { role: 'model' as const, text: fullResp },
+          ];
+          const continuationApiContents = sanitizeApiContents(updatedHistoryForCont, continuationPrompt, null);
           try {
             const aiInstance = getAI();
             const contStream = await aiInstance.models.generateContentStream({

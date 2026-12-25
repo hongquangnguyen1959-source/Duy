@@ -121,20 +121,41 @@ export const executeGetTuVi = (arg: {day: number, month: number, year: number, h
     const curYear = arg.viewingYear || new Date().getFullYear();
     const result = calculateTuVi(year, month, day, hour, gender, curYear);
     
-    // simplify result so it won't exceed context easily, but actually TuVi data is reasonable size
     const summary = {
       info: result.lunarInfo,
+      lunarYearName: result.lunarYearName,
+      gioSinh: result.gioSinh,
+      amDuongNamNu: result.amDuongNamNu,
+      amDuongLy: result.amDuongLy,
+      banMenh: result.banMenh,
       cuc: result.cuc,
-      menh: result.menh,
-      than: result.chuThan,
+      menhCucRelation: result.menhCucRelation,
+      cungMenh: result.cungMenh,
+      cungThan: result.cungThan,
+      thanCuStr: result.thanCuStr,
+      chuMenh: result.chuMenh,
+      chuThan: result.chuThan,
+      laiNhanCungInfo: result.laiNhanCungInfo,
+      yearTuHoaInfo: result.yearTuHoaInfo,
+      luuTuHoaInfo: result.luuTuHoaInfo,
+      viewingYear: result.viewingYear,
+      viewingYearName: result.viewingYearName,
+      viewingAge: result.viewingAge,
+      daiVanHienTai: result.cells[result.cungDaiVanIndex]?.cung,
+      tieuVanHienTai: result.cells[result.cungTieuVanIndex]?.cung,
+      luuDaiVanHienTai: result.cells[result.luuDaiVanIndex]?.cung,
       cells: result.cells.map((cell: any, idx: number) => ({
         index: idx,
         name: cell.cung,
-        isMenh: result.menh === cell.cung,
+        canChi: cell.canChi,
+        isMenh: idx === result.cungMenhIndex,
         isThan: cell.isThan,
         chinhTinh: cell.chinhTinh,
-        goodPhuTinh: cell.phuTinh,
+        phuTinh: cell.phuTinh,
+        tuanTriet: cell.tuanTriet,
         hanGoc: cell.daiHan,
+        tieuHanChi: cell.tieuHanChi,
+        nguyetHan: cell.nguyetHan,
         truongSinh: cell.trangSinh
       }))
     };
