@@ -159,10 +159,9 @@ export function getNaYinFromGanZhi(gan: string, zhi: string): string {
   return "";
 }
 
-// Hiển thị Địa Chi Tỵ -> Tị theo văn phong bảng truyền thống
+// Hiển thị Địa Chi chuẩn hóa thống nhất (Tỵ) trên toàn bộ bảng Tứ Trụ
 export function displayZhiTrad(zhi: string): string {
-  const n = normalizeBaziZhi(zhi);
-  return n === "Tỵ" ? "Tị" : n;
+  return normalizeBaziZhi(zhi);
 }
 
 export function displayGanZhiTrad(gan: string, zhi: string): string {
@@ -277,27 +276,52 @@ export function determineCachCucAndDungThan(pillars: any[]) {
   else if (cachName === "Kiếp Tài") cachName = "Nguyệt Kiếp";
   else if (cachName === "Kiêu Thần") cachName = "Thiên Ấn";
 
-  // Dụng thần & Kỵ thần cơ bản theo Phù Ức
+  // Dụng thần & Kỵ thần theo Phù Ức có xét thêm Điều Hậu mùa nóng & tránh chồng ngũ hành đã quá vượng
   const childEl = ELEMENT_CHILD[dayElement] || "";
   const wealthEl = ELEMENT_CONTROLS[dayElement] || "";
   const officerEl = ELEMENT_CONTROLLED_BY[dayElement] || "";
+  const getVal = (el: string) => dist.find((d) => d.name === el)?.value || 0;
+  const isSummerHeat = ["Tỵ", "Ngọ", "Mùi"].includes(monthZhi) && getVal("Hỏa") >= 25;
 
   let dungThan = "";
   let kyThan = "";
   if (!isVuong) {
-    // Mệnh Nhược -> ưu tiên Tỷ Kiếp (đồng hành) / Ấn (mẫu)
-    dungThan = `${dayElement.toLowerCase()}, ${motherEl.toLowerCase()}`;
-    // Kỵ thần: hành mạnh nhất trong nhóm Quan Sát / Tài / Thực Thương
+    // Mệnh Nhược -> ưu tiên Ấn (hóa Sát sinh thân khi Quan Sát mạnh) / Tỷ Kiếp (đồng hành)
+    const supportOrder =
+      getVal(officerEl) >= getVal(wealthEl) && getVal(officerEl) >= getVal(childEl)
+        ? [motherEl, dayElement]
+        : [dayElement, motherEl];
+    dungThan = supportOrder.filter(Boolean).join(", ");
+    // Kỵ thần: các hành tiết/khắc mạnh nhất trong nhóm Quan Sát / Tài / Thực Thương
     const drainCandidates = [
-      { el: officerEl, val: dist.find((d) => d.name === officerEl)?.value || 0 },
-      { el: wealthEl, val: dist.find((d) => d.name === wealthEl)?.value || 0 },
-      { el: childEl, val: dist.find((d) => d.name === childEl)?.value || 0 },
+      { el: officerEl, val: getVal(officerEl) },
+      { el: wealthEl, val: getVal(wealthEl) },
+      { el: childEl, val: getVal(childEl) },
     ].sort((a, b) => b.val - a.val);
-    kyThan = drainCandidates[0]?.el?.toLowerCase() || officerEl.toLowerCase();
+    kyThan = drainCandidates
+      .slice(0, 2)
+      .filter((c) => c.el && c.val > 0)
+      .map((c) => c.el)
+      .join(", ") || officerEl;
   } else {
-    // Mệnh Vượng -> Dụng thần Thực Thương / Tài / Quan Sát
-    dungThan = `${officerEl.toLowerCase()}, ${wealthEl.toLowerCase()}`;
-    kyThan = `${motherEl.toLowerCase()}, ${dayElement.toLowerCase()}`;
+    // Mệnh Vượng -> xét đủ 3 nhóm Thực Thương / Tài / Quan Sát; mùa Hè Hỏa vượng ưu tiên Thủy Điều Hậu và tránh chồng hành >= 30%
+    const drainOptions = [childEl, wealthEl, officerEl].filter(Boolean);
+    const ranked = drainOptions
+      .map((el) => {
+        const v = getVal(el);
+        let priority = 0;
+        if (isSummerHeat && el === "Thủy") priority += 3;
+        if (v < 25) priority += 2;
+        if (v >= 30) priority -= 3;
+        if (el === officerEl && !isSummerHeat && v < 25) priority += 1;
+        return { el, val: v, priority };
+      })
+      .sort((a, b) => b.priority - a.priority || a.val - b.val);
+    dungThan = ranked
+      .slice(0, 2)
+      .map((r) => r.el)
+      .join(", ");
+    kyThan = [dayElement, motherEl].filter(Boolean).join(", ");
   }
 
   return {
@@ -364,14 +388,15 @@ export function getPillarTradShenSha(pillars: any[]) {
   };
   const phucTinhMap: Record<string, string[]> = {
     Giáp: ["Dần", "Tý"], Bính: ["Dần", "Tý"],
-    Ất: ["Sửu", "Hợi"], Quý: ["Sửu", "Hợi"],
+    Ất: ["Mão", "Sửu"], Quý: ["Mão", "Sửu"],
     Mậu: ["Thân"], Kỷ: ["Mùi"], Đinh: ["Hợi"],
     Canh: ["Ngọ"], Tân: ["Tỵ"], Nhâm: ["Thìn"],
   };
-  const tuQuanMap: Record<string, string> = {
-    Giáp: "Dần", Ất: "Mão", Bính: "Tỵ", Đinh: "Ngọ",
-    Mậu: "Tỵ", Kỷ: "Ngọ", Canh: "Thân", Tân: "Dậu",
-    Nhâm: "Hợi", Quý: "Tý",
+  // Từ Quán chính tông Tử Bình: tra cặp Can-Chi Nạp Âm đồng khí tại vị trí Lâm Quan
+  const tuQuanPillarMap: Record<string, string> = {
+    Giáp: "Canh Dần", Ất: "Tân Mão", Bính: "Ất Tỵ", Đinh: "Mậu Ngọ",
+    Mậu: "Đinh Tỵ", Kỷ: "Canh Ngọ", Canh: "Nhâm Thân", Tân: "Quý Dậu",
+    Nhâm: "Quý Hợi", Quý: "Nhâm Tuất",
   };
   const locMap: Record<string, string> = {
     Giáp: "Dần", Ất: "Mão", Bính: "Tỵ", Đinh: "Ngọ",
@@ -434,6 +459,7 @@ export function getPillarTradShenSha(pillars: any[]) {
 
   const evaluateZhi = (gan: string, zhi: string) => {
     const z = normalizeBaziZhi(zhi);
+    const gz = `${gan} ${z}`;
     const catThan: string[] = [];
     const khacThan: string[] = [];
 
@@ -442,21 +468,21 @@ export function getPillarTradShenSha(pillars: any[]) {
 
     if (thienAtMap[dayGan]?.includes(z) || thienAtMap[yearGan]?.includes(z)) addCat("Thiên Ất");
     if (phucTinhMap[dayGan]?.includes(z) || phucTinhMap[yearGan]?.includes(z)) addCat("Phúc Tinh");
-    if (tuQuanMap[dayGan] === z) addCat("Từ Quán");
+    if (tuQuanPillarMap[dayGan] === gz || tuQuanPillarMap[yearGan] === gz) addCat("Từ Quán");
     if (locMap[dayGan] === z) addCat("Lộc Thần");
     if (thaiCucMap[dayGan]?.includes(z) || thaiCucMap[yearGan]?.includes(z)) addCat("Thái Cực");
     if (vanXuongMap[dayGan] === z || vanXuongMap[yearGan] === z) addCat("Văn Xương");
+
+    const td = thienDucMap[monthZhi];
+    if (td && (gan === td || z === td)) addCat("Thiên Đức QN");
+    const nd = nguyetDucMap[monthZhi];
+    if (nd && gan === nd) addCat("Nguyệt Đức QN");
 
     if (tuongTinhMap[yearZhi] === z || tuongTinhMap[dayZhi] === z) addKhac("Tướng Tinh");
     if (kiepSatMap[yearZhi] === z || kiepSatMap[dayZhi] === z) addKhac("Kiếp Sát");
     if (trachMaMap[yearZhi] === z || trachMaMap[dayZhi] === z) addKhac("Trạch Mã");
     if (daoHoaMap[yearZhi] === z || daoHoaMap[dayZhi] === z) addKhac("Đào Hoa");
     if (hoaCaiMap[yearZhi] === z || hoaCaiMap[dayZhi] === z) addKhac("Hoa Cái");
-
-    const td = thienDucMap[monthZhi];
-    if (td && (gan === td || z === td)) addKhac("Thiên Đức QN");
-    const nd = nguyetDucMap[monthZhi];
-    if (nd && gan === nd) addKhac("Nguyệt Đức QN");
 
     return { catThan, khacThan };
   };
@@ -560,12 +586,12 @@ const TAM_HOP_GROUPS: Array<{ members: [string, string, string]; label: string }
   { members: ["Thân", "Tý", "Thìn"], label: "*thân tý thìn" },
   { members: ["Hợi", "Mão", "Mùi"], label: "*hợi mão mùi" },
   { members: ["Dần", "Ngọ", "Tuất"], label: "*dần ngọ tuất" },
-  { members: ["Tỵ", "Dậu", "Sửu"], label: "*tị dậu sửu" },
+  { members: ["Tỵ", "Dậu", "Sửu"], label: "*tỵ dậu sửu" },
 ];
 
 const TAM_HOI_GROUPS: Array<{ members: [string, string, string]; label: string }> = [
   { members: ["Dần", "Mão", "Thìn"], label: "#dần mão thìn" },
-  { members: ["Tỵ", "Ngọ", "Mùi"], label: "#tị ngọ mùi" },
+  { members: ["Tỵ", "Ngọ", "Mùi"], label: "#tỵ ngọ mùi" },
   { members: ["Thân", "Dậu", "Tuất"], label: "#thân dậu tuất" },
   { members: ["Hợi", "Tý", "Sửu"], label: "#hợi tý sửu" },
 ];
@@ -605,7 +631,7 @@ export function computeDaYunNatalInteractions(
     ["Dần", "Tỵ", "Thân"].includes(normDvZ) &&
     ["Dần", "Tỵ", "Thân"].every((z) => dvPoolZhis.has(z))
   ) {
-    lines.push("3H DẦN TỊ THÂN");
+    lines.push("3H DẦN TỴ THÂN");
   }
   if (
     ["Sửu", "Tuất", "Mùi"].includes(normDvZ) &&
@@ -614,7 +640,7 @@ export function computeDaYunNatalInteractions(
     lines.push("3H SỬU TUẤT MÙI");
   }
 
-  // 2. Chi Đại Vận Tự Hình hoặc Nhị Hình Chi nguyên cục (H)
+  // 2. Chi Đại Vận Tự Hình hoặc Nhị Hình Chi nguyên cục (H) — đồng bộ với baziEngine.ts
   if (SELF_PUNISH_ZHIS.has(normDvZ) && natalZhiCounts[normDvZ]) {
     const cnt = natalZhiCounts[normDvZ];
     lines.push(
@@ -623,7 +649,10 @@ export function computeDaYunNatalInteractions(
   }
   const punishPairs: Array<[string, string]> = [
     ["Tý", "Mão"], ["Mão", "Tý"],
+    ["Dần", "Tỵ"], ["Tỵ", "Dần"],
     ["Tỵ", "Thân"], ["Thân", "Tỵ"],
+    ["Sửu", "Tuất"], ["Tuất", "Sửu"],
+    ["Tuất", "Mùi"], ["Mùi", "Tuất"],
   ];
   const seenPunish = new Set<string>();
   punishPairs.forEach(([a, b]) => {
@@ -762,9 +791,11 @@ function computeYearDetailInteractions(
   const poolZhis: string[] = pillars.map((p) => normalizeBaziZhi(p.zhi));
   const poolGans: string[] = pillars.map((p) => p.gan);
 
-  // Đại Vận (kể cả khối tiền vận) luôn được tính là 1 yếu tố riêng biệt cùng 4 trụ nguyên cục và Tiểu Vận.
-  poolZhis.push(normalizeBaziZhi(dv.zhi));
-  poolGans.push(dv.gan);
+  // Chỉ cộng Đại Vận chính vào pool khi đã vào Đại Vận (khối tiền vận trùng Trụ Tháng nguyên cục nên không cộng lặp)
+  if (!dv.isPreLuck) {
+    poolZhis.push(normalizeBaziZhi(dv.zhi));
+    poolGans.push(dv.gan);
+  }
 
   const lnZ = normalizeBaziZhi(ln.zhi);
   const tvZ = normalizeBaziZhi(tv.zhi);
@@ -790,9 +821,9 @@ function computeYearDetailInteractions(
   const parts: string[] = [];
   let hasHeavyInteraction = false;
 
-  // 1. Tam Hình (3H: Dần-Tị-Thân, Sửu-Tuất-Mùi) ưu tiên lên đầu
+  // 1. Tam Hình (3H: Dần-Tỵ-Thân, Sửu-Tuất-Mùi) ưu tiên lên đầu
   const tripleGroups: Array<{ members: [string, string, string]; label: string }> = [
-    { members: ["Dần", "Tỵ", "Thân"], label: "3H dần tị thân" },
+    { members: ["Dần", "Tỵ", "Thân"], label: "3H dần tỵ thân" },
     { members: ["Sửu", "Tuất", "Mùi"], label: "3H sửu tuất mùi" },
   ];
   tripleGroups.forEach((grp) => {
@@ -815,11 +846,13 @@ function computeYearDetailInteractions(
     }
   });
 
-  // 3. Nhị Hình độc lập (Tý-Mão vô lễ hình, Tị-Thân hình) kích hoạt bởi LN hoặc TV
-  // (Dần-Tị-Thân và Sửu-Tuất-Mùi chỉ tính Tam Hình 3H khi đủ cả 3 chi; Sửu-Mùi đứng riêng là Lục Xung)
+  // 3. Nhị Hình (Tý-Mão, Dần-Tỵ, Tỵ-Thân, Sửu-Tuất, Tuất-Mùi) kích hoạt bởi LN hoặc TV — đồng bộ với baziEngine.ts
   const binaryPunishPairs: Array<[string, string]> = [
     ["Tý", "Mão"],
+    ["Dần", "Tỵ"],
     ["Tỵ", "Thân"],
+    ["Sửu", "Tuất"],
+    ["Tuất", "Mùi"],
   ];
   binaryPunishPairs.forEach(([a, b]) => {
     if ((zhiCount[a] || 0) > 0 && (zhiCount[b] || 0) > 0) {
@@ -989,13 +1022,15 @@ export function buildTraditionalTuTruData(
   const sMin = solar.getMinute();
 
   const lDay = String(lunar.getDay()).padStart(2, "0");
-  const lMonth = String(Math.abs(lunar.getMonth())).padStart(2, "0");
+  const rawLMonth = lunar.getMonth();
+  const isLeapLMonth = rawLMonth < 0;
+  const lMonth = String(Math.abs(rawLMonth)).padStart(2, "0");
   const lYear = lunar.getYear();
 
   const padMin = sMin > 0 ? `${String(sMin).padStart(2, "0")}` : "00";
   const timePrefix = `${sHour}h${padMin}`;
   const solarDateStr = `${timePrefix}, ngày ${sDay}/${sMonth}/${sYear} DL`;
-  const lunarDateStr = `${timePrefix}, ngày ${lDay}/${lMonth}/${lYear} ÂL`;
+  const lunarDateStr = `${timePrefix}, ngày ${lDay}/${lMonth}${isLeapLMonth ? " nhuận" : ""}/${lYear} ÂL`;
 
   const yearGan = pillars[0].gan;
   const yearZhi = normalizeBaziZhi(pillars[0].zhi);

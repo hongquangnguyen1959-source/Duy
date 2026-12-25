@@ -345,8 +345,8 @@ export const TraditionalTuTruSheet: React.FC<TraditionalTuTruSheetProps> = ({ da
                   {/* Tuổi & Can Chi */}
                   <div className="mt-1 font-bold text-slate-950 tabular-nums">
                     {block.startAge === block.endAge
-                      ? `${block.startAge})`
-                      : `${block.startAge}-${block.endAge})`}{" "}
+                      ? `(${block.startAge})`
+                      : `(${block.startAge}-${block.endAge})`}{" "}
                     {block.ganZhiDisplay}
                   </div>
 

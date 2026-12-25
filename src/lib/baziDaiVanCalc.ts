@@ -304,7 +304,8 @@ export function calculateBaziDaiVanStart(
   const baziBirthYear = ym.baziBirthYear;
   const startAge = firstStartYear - baziBirthYear + 1;
   const startYearLastDigit = ((firstStartYear % 10) + 10) % 10;
-  const giaoVanNote = `Khởi vận ${offsetYears} tuổi ${offsetMonths} tháng ${offsetDays} ngày (trừ 1 năm) — Giao vận vào ngày ${giaoVanDateFormatted} (các năm có đuôi số ${startYearLastDigit} vào tháng ${pad2(firstStartMonth)})`;
+  const deductNote = offsetYears >= 1 ? ' (trừ 1 năm)' : '';
+  const giaoVanNote = `Khởi vận ${offsetYears} tuổi ${offsetMonths} tháng ${offsetDays} ngày${deductNote} — Giao vận vào ngày ${giaoVanDateFormatted} (các năm có đuôi số ${startYearLastDigit} vào tháng ${pad2(firstStartMonth)})`;
 
   // Sinh đủ 10 Đại Vận (i = 0..9) nối tiếp từ Trụ Tháng theo chiều Thuận (+1) hoặc Nghịch (-1)
   const step = isForward ? 1 : -1;
