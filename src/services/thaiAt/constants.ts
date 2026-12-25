@@ -423,12 +423,86 @@ export const NGU_AM_TOAN_MEANINGS: Record<string, { domain: string; concreteRisk
     concreteRisk: 'Cần phòng chấn thương, mổ xẻ, va chạm pháp lý, tranh cãi gay gắt hoặc tin buồn trong thân tộc.',
   },
   'Giốc (Mộc)': {
-    domain: 'Dịch chuyển, xuất hành xa, biến động nhân sự và môi trường bên ngoài',
-    concreteRisk: 'Dễ đi xa, đổi môi trường làm việc, tách nhóm cộng sự hoặc chịu tác động từ dịch bệnh, thị trường bên ngoài.',
+    domain: 'Dịch bệnh, tai ương sức khỏe tập thể, tang chế và biến động lớn từ môi trường bên ngoài',
+    concreteRisk: 'Theo nguyên tác tr.207 (chữ "dịch" chỉ dịch tễ, không chỉ riêng di chuyển), cần đặc biệt đề phòng dịch bệnh, ốm đau kéo dài, tang chế hoặc xáo trộn môi trường sống/nhân sự bên ngoài.',
   },
 };
 
-// Luận Thủy Kích theo Can Năm (trang 250-252)
+// Ngũ Hành chuẩn cho 16 cung Thái Ất (dùng cho Thủy Kích theo Ngũ Hành cung, tr.208 & 245)
+export const PALACE_ELEMENT_16: Record<string, 'Kim' | 'Mộc' | 'Thủy' | 'Hỏa' | 'Thổ'> = {
+  t1: 'Thủy',  // Tý
+  t2: 'Thổ',   // Sửu
+  t3: 'Thổ',   // Cấn
+  t4: 'Mộc',   // Dần
+  t5: 'Mộc',   // Mão
+  t6: 'Thổ',   // Thìn
+  t7: 'Mộc',   // Tốn
+  t8: 'Hỏa',   // Tỵ
+  t9: 'Hỏa',   // Ngọ
+  t10: 'Thổ',  // Mùi
+  t11: 'Thổ',  // Khôn
+  t12: 'Kim',  // Thân (tr.245: "Thân lại ngả về Kim")
+  t13: 'Kim',  // Dậu
+  t14: 'Thổ',  // Tuất
+  t15: 'Kim',  // Càn
+  t16: 'Thủy', // Hợi
+  trung: 'Thổ',
+};
+
+// Luận Thủy Kích theo cặp (Can Năm) × (Ngũ Hành cung Thủy Kích đóng) — nguyên tác tr.250-252
+export const THUY_KICH_BY_CAN_AND_ELEMENT: Record<
+  'Giáp Ất' | 'Bính Đinh' | 'Mậu Kỷ' | 'Canh Tân' | 'Nhâm Quý',
+  Record<'Kim' | 'Mộc' | 'Thủy' | 'Hỏa' | 'Thổ', string>
+> = {
+  'Giáp Ất': {
+    Kim: 'Can Giáp/Ất gặp Thủy Kích cung Kim: tượng xung sát mạnh (tr.250: máu chảy, biến động phía Đông); cá nhân dễ va chạm quy chế, quyết định cắt bỏ hoặc phẫu thuật.',
+    Mộc: 'Can Giáp/Ất gặp Thủy Kích cung Mộc: tượng động ở phía Đông nhưng dễ sinh lộc/hưng thịnh; cá nhân có cạnh tranh nhưng vẫn thu được kết quả.',
+    Thủy: 'Can Giáp/Ất gặp Thủy Kích cung Thủy: tượng nước lớn, biến động phía Bắc (toán hòa có xu hướng thương lượng); cá nhân dễ hao chi hoặc di chuyển.',
+    Hỏa: 'Can Giáp/Ất gặp Thủy Kích cung Hỏa: tượng nóng nảy, bệnh tật, biến động phía Nam; cá nhân dễ bùng phát mâu thuẫn lời nói hoặc quá sức.',
+    Thổ: 'Can Giáp/Ất gặp Thủy Kích cung Thổ: tượng trung ương biến động, hưng việc thổ công (nếu Yểm/Cách/Bách dễ bất hòa cấp trên); cá nhân lưu ý nhà đất và quan hệ công sở.',
+  },
+  'Bính Đinh': {
+    Kim: 'Can Bính/Đinh gặp Thủy Kích cung Kim: tượng xung đột, tổn thất vật quý/nhân sự chủ chốt; cá nhân phòng tranh chấp lợi ích và va chạm kim khí.',
+    Mộc: 'Can Bính/Đinh gặp Thủy Kích cung Mộc: tượng Đông phương hòa thịnh về mùa xuân; cá nhân dễ xoay chuyển khó khăn thành cơ hội hợp tác.',
+    Thủy: 'Can Bính/Đinh gặp Thủy Kích cung Thủy: tượng nước lụt, dịch chuyển phía Bắc; cá nhân cần phòng hao tán tài chính hoặc xáo trộn tâm lý.',
+    Hỏa: 'Can Bính/Đinh gặp Thủy Kích cung Hỏa: tượng hỏa vượng, hạn hán, bệnh tật phía Nam; cá nhân cẩn trọng huyết áp, tim mạch và nóng vội.',
+    Thổ: 'Can Bính/Đinh gặp Thủy Kích cung Thổ: tượng biến động nền móng (tr.251 nhấn mạnh cung Khôn/Thân); cá nhân cẩn trọng giấy tờ nhà đất và nội bộ.',
+  },
+  'Mậu Kỷ': {
+    Kim: 'Can Mậu/Kỷ gặp Thủy Kích cung Kim: tượng tranh chấp, đối đầu phía Bắc; cá nhân phòng va chạm công việc, hợp đồng hoặc thủ tục cứng rắn.',
+    Mộc: 'Can Mậu/Kỷ gặp Thủy Kích cung Mộc: tượng biến động phía Đông; cá nhân dễ thay đổi kế hoạch đột ngột, phòng mâu thuẫn cộng sự.',
+    Thủy: 'Can Mậu/Kỷ gặp Thủy Kích cung Thủy: tượng mưa rét, áp lực lên người đứng đầu; cá nhân lưu ý hao tài, di chuyển hoặc sức khỏe mùa lạnh.',
+    Hỏa: 'Can Mậu/Kỷ gặp Thủy Kích cung Hỏa: tượng hạn hán, hao hụt ngũ cốc phía Nam; cá nhân phòng áp lực chi tiêu và căng thẳng tinh thần.',
+    Thổ: 'Can Mậu/Kỷ gặp Thủy Kích cung Thổ: tượng chấn động đất đai, công việc thổ công; cá nhân lưu tâm tài sản cố định, nhà cửa hoặc tu sửa.',
+  },
+  'Canh Tân': {
+    Kim: 'Can Canh/Tân gặp Thủy Kích cung Kim: tượng binh động phía Tây; cá nhân phòng thương tích kim khí, mổ xẻ hoặc cắt đứt quan hệ.',
+    Mộc: 'Can Canh/Tân gặp Thủy Kích cung Mộc: tượng biến động Đông–Tây, xê dịch nhiều; cá nhân dễ đổi môi trường làm việc hoặc phân tán nguồn lực.',
+    Thủy: 'Can Canh/Tân gặp Thủy Kích cung Thủy: tượng động phía Bắc; cá nhân phòng thất thoát sổ sách, thị phi ngầm và bệnh đường lạnh/tiết niệu.',
+    Hỏa: 'Can Canh/Tân gặp Thủy Kích cung Hỏa (Hỏa Kích): tượng hỏa tai, hạn hán phía Nam; cá nhân phòng nóng giận, viêm nhiễm/hô hấp hoặc rủi ro cháy nổ.',
+    Thổ: 'Can Canh/Tân gặp Thủy Kích cung Thổ: tượng dân an vui nhưng mùa hạ nhiều nước; cá nhân có thể ổn định dần sau biến động ban đầu.',
+  },
+  'Nhâm Quý': {
+    Kim: 'Can Nhâm/Quý gặp Thủy Kích cung Kim: tượng phía Tây có động nhưng chung cục an vui, phong phú; cá nhân dễ gặp thử thách rồi gặt thành quả.',
+    Mộc: 'Can Nhâm/Quý gặp Thủy Kích cung Mộc: tượng tật bệnh, biến động phía Đông; cá nhân cần giữ sức khỏe gan mật, gân cơ và tránh tranh cãi.',
+    Thủy: 'Can Nhâm/Quý gặp Thủy Kích cung Thủy: tượng mùa đông hàn lạnh, hao tổn; cá nhân cẩn trọng thận/tiết niệu, tâm lý u uất và chi tiêu.',
+    Hỏa: 'Can Nhâm/Quý gặp Thủy Kích cung Hỏa: tượng cực đoan thời tiết (nóng hạn/lụt lớn); cá nhân phòng biến cố bất ngờ và dao động cảm xúc.',
+    Thổ: 'Can Nhâm/Quý gặp Thủy Kích cung Thổ: tượng biến động tại trung tâm; cá nhân cần rà soát kỹ giấy tờ pháp lý, tài chính và quan hệ gia đình.',
+  },
+};
+
+export const getThuyKichOmen = (yearCan: string, palaceId: string): string => {
+  const pair: keyof typeof THUY_KICH_BY_CAN_AND_ELEMENT =
+    yearCan === 'Giáp' || yearCan === 'Ất' ? 'Giáp Ất'
+      : yearCan === 'Bính' || yearCan === 'Đinh' ? 'Bính Đinh'
+        : yearCan === 'Mậu' || yearCan === 'Kỷ' ? 'Mậu Kỷ'
+          : yearCan === 'Canh' || yearCan === 'Tân' ? 'Canh Tân'
+            : 'Nhâm Quý';
+  const el = PALACE_ELEMENT_16[palaceId] || 'Thổ';
+  return THUY_KICH_BY_CAN_AND_ELEMENT[pair][el];
+};
+
+// Bản tóm lược hiện đại theo Can Năm đơn lẻ (giữ tương thích ngược)
 export const THUY_KICH_CAN_NAM_MEANINGS: Record<string, string> = {
   'Giáp': 'Thủy Kích năm Giáp dễ ứng biến động từ quy chế, tranh chấp với cấp trên hoặc áp lực cải tổ.',
   'Ất': 'Thủy Kích năm Ất dễ có tranh chấp văn bản, cạnh tranh ngầm từ đồng nghiệp hoặc hao tài vì hợp đồng.',
