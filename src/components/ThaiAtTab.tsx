@@ -41,7 +41,7 @@ import remarkGfm from "remark-gfm";
 import rehypeRaw from "rehype-raw";
 import { ThaiAtEngine } from "../services/thaiAt/engine";
 import { ThaiAtInput } from "../services/thaiAt/types";
-import { THAI_AT_16_PALACES, THAI_AT_9_PALACE_GRID, BAT_MON_INFO } from "../services/thaiAt/constants";
+import { THAI_AT_16_PALACES, THAI_AT_9_PALACE_GRID, BAT_MON_INFO, FOUR_CORNER_GROUPS } from "../services/thaiAt/constants";
 import { THAI_AT_CLASSICS_DOCTRINES } from "../constants/thaiAtClassicsTheory";
 import { Solar, Lunar } from "lunar-javascript";
 import { ImageViewerModal } from "./ImageViewerModal";
@@ -200,12 +200,16 @@ export const ThaiAtTab: React.FC<ThaiAtTabProps> = ({ date, lunarInfo, onRequire
    - Nghiêm cấm lấy ngày tháng hiện tại làm ngày sinh. Mọi dữ liệu phân tích phải lấy từ hình ảnh được cung cấp.`);
       }
 
+      instructionParts.push(THAI_AT_CLASSICS_DOCTRINES);
+
       if (!isInitialAnalysis) {
         instructionParts.push(`**CHUẨN MỰC TRẢ LỜI CÂU HỎI HỘI THOẠI (BẮT BUỘC TUYỆT ĐỐI):**
-1. **TRẢ LỜI ĐÚNG TRỌNG TÂM - CHỐT CỤ THỂ NĂM / THÁNG / SỰ KIỆN:**
+1. **TRẢ LỜI ĐÚNG TRỌNG TÂM — CÓ CĂN CỨ DỮ LIỆU & TRUNG THỰC PHẠM VI:**
    - Tập trung 100% vào bản chất câu hỏi của người dùng.
-   - KHI NGƯỜI DÙNG HỎI VỀ THỜI ĐIỂM HOẶC SỰ VIỆC ("năm nào", "khi nào", "tháng nào", "sắp tới thế nào", "có biến cố gì", "tài lộc / tình duyên / sức khỏe / công việc / đất đai ra sao"): BẮT BUỘC trích đúng dữ liệu **Dự báo từng năm (annualTimeline), Các năm trọng đại cả đời (lifetimeMilestones), Quẻ 12 Tháng (monthlyForecasts), 6 Kỳ Biến Quẻ, Phi Lộc/Phi Mã, Hạn Dương Cửu/Bách Lục** đã tính sẵn để **CHỐT ĐÍCH DANH NĂM DƯƠNG LỊCH + CAN CHI + TUỔI ÂM + THÁNG ÂM LỊCH + SỰ VIỆC CỤ THỂ SẼ XẢY RA** và nêu rõ cơ sở (Quẻ gì -> Hào động mấy -> Quẻ biến gì, Thái Ất/Thủy Kích/Phi Phù/Tiểu Vận đóng cung Phụ nào, Ngũ Âm Toán Chủ nào).
-   - TUYỆT ĐỐI CẤM trả lời mơ hồ, nước đôi, né tránh năm/tháng cụ thể (không viết kiểu "trong thời gian tới có thể gặp biến động").
+   - KHI NGƯỜI DÙNG HỎI VỀ THỜI ĐIỂM HOẶC SỰ VIỆC ("năm nào", "khi nào", "tháng nào", "sắp tới thế nào", "có biến cố gì", "tài lộc / tình duyên / sức khỏe / công việc / đất đai ra sao"):
+     + Nếu năm được hỏi **nằm trong** dữ liệu tính sẵn (**annualTimeline**, **lifetimeMilestones**, **monthlyForecasts**): trích đúng dữ liệu để chỉ rõ **Năm Dương lịch + Can Chi + Tuổi âm + Tháng Âm lịch trọng điểm (nếu có) + xu hướng sự việc nổi bật nhất** và nêu rõ cơ sở hội tụ (Quẻ gì -> Hào động mấy -> Quẻ biến gì, Thái Ất/Văn Xương/Thủy Kích theo Can Năm × Ngũ Hành cung/Phi Phù tham khảo/Tiểu Vận/Đại Hạn đóng cung Phụ nào, Ngũ Âm Toán Chủ nào, Hạn Dương Cửu/Bách Lục lớn-nhỏ).
+     + Nếu năm được hỏi **nằm ngoài phạm vi tính sẵn**: **TUYỆT ĐỐI KHÔNG BỊA ĐẶT** cục số, sao đóng cung, quẻ lưu niên hay tháng tốt/xấu — hãy nói rõ giới hạn dữ liệu hiện tại và đề nghị người dùng chỉnh mục **"Năm xem"** sang năm cần tra cứu.
+   - Diễn đạt theo tinh thần xu hướng xác suất và quản trị rủi ro ("xu hướng mạnh", "khả năng cao", "trọng điểm cần lưu ý"), không khẳng định định mệnh cứng 100%. Phân biệt rõ nguyên tác cổ thư và quy ước tham khảo hiện đại (như Phi Phù, chia Hào 1–6 theo tháng).
    - Nếu câu hỏi mang tính triết lý hoặc học thuật: Trả lời sắc bén, uyên thâm đúng nguyên lý Thái Ất Thần Kinh.
 
 2. **KHÔNG LAN MAN Ý NGOÀI LỀ:**
@@ -216,24 +220,23 @@ export const ThaiAtTab: React.FC<ThaiAtTabProps> = ({ date, lunarInfo, onRequire
 3. **MẠCH HỘI THOẠI:**
    - Nếu nối tiếp chủ đề trước: Đi sâu hơn vào chi tiết tháng/hành động cụ thể, không lặp lại phần tổng quan.`);
       } else {
-        instructionParts.push("Hãy đưa ra bài luận giải lá số Thái Ất toàn diện, uyên thâm, SẮC BÉN VÀ CỤ THỂ ĐẾN TỪNG NĂM - TỪNG THÁNG - TỪNG SỰ KIỆN theo đúng 278 trang nguyên tác Thái Ất Thần Kinh. TUYỆT ĐỐI TRÁNH NÓI CHUNG CHUNG: mọi nhận định về vận hạn phải chốt đích danh Năm (Dương lịch + Can Chi + Tuổi âm), Tháng Âm lịch trọng điểm, Cơ sở Quẻ/Hào Động/Quẻ Biến/Cung Phụ/Thần Sát/Ngũ Âm/Hạn Dương Cửu-Bách Lục/Ngũ Vận Lục Khí và mô tả rõ SỰ VIỆC THỰC TẾ sẽ xảy ra.");
-        instructionParts.push(THAI_AT_CLASSICS_DOCTRINES);
+        instructionParts.push("Hãy đưa ra bài luận giải lá số Thái Ất toàn diện, uyên thâm, sắc bén và bám sát dữ liệu tính sẵn theo đúng 278 trang nguyên tác Thái Ất Thần Kinh. Tránh nhận định chung chung vô căn cứ: với các năm/tháng nằm trong dữ liệu tính sẵn, hãy chỉ rõ Năm (Dương lịch + Can Chi + Tuổi âm), Tháng Âm lịch trọng điểm, Cơ sở Quẻ/Hào Động/Quẻ Biến/Cung Phụ/Thần Sát/Ngũ Âm/Thủy Kích (Can Năm × Ngũ Hành cung)/Hạn Dương Cửu-Bách Lục/Ngũ Vận Lục Khí và mô tả nhóm sự việc có xu hướng cao nhất; với các nội dung ngoài phạm vi tính sẵn thì nói rõ giới hạn dữ liệu. Luôn diễn đạt theo xu hướng xác suất (không phán cứng 100%) và phân biệt rõ nguyên tác cổ thư với quy ước tham khảo hiện đại (Phi Phù, chia Hào 1–6 theo tháng, cảnh báo Tứ Quách tham khảo).");
         
         if (baguaContext) {
-          instructionParts.push("[BỐ CẢNH THỜI GIAN HIỆN TẠI (LỊCH BÁT QUÁI)]:\n" + baguaContext + "\nBạn hãy kết hợp bối cảnh ngày giờ hiện tại này của Lịch Bát Quái khi bàn về cục diện toán số Thái Ất Thần Kinh.");
+          instructionParts.push("[BỐI CẢNH THỜI GIAN HIỆN TẠI (LỊCH BÁT QUÁI)]:\n" + baguaContext + "\nBạn hãy kết hợp bối cảnh ngày giờ hiện tại này của Lịch Bát Quái khi bàn về cục diện toán số Thái Ất Thần Kinh.");
         }
 
         instructionParts.push("**CẤU TRÚC BÀI LUẬN GIẢI TOÀN DIỆN LÁ SỐ THÁI ẤT THẦN KINH:**");
         instructionParts.push("  1. **Tổng Quan Tứ Kể, Khí Tiết Khí Cửu Cung, Nạp Giáp & Cốt Cách Bản Mệnh:** Phân tích Tuế/Nguyệt/Nhật (Khối Dương)/Thời (Khối Dương/Âm), Trạng thái Khí Vượng-Tướng-Thai-Một-Tù-Tử-Hưu-Phế tại cung Thái Ất lúc sinh, Mệnh/Thân và Tổng Số Kể 4 trụ.");
-        instructionParts.push("  2. **Cục Diện Toán Chủ - Khách - Định, Ngũ Âm, Tam Tài & 13 Thể Thức Biến:** Đánh giá thắng/bại giữa Chủ/Khách/Định Toán, tính Hòa/Bất Hòa, Vô Thiên/Vô Địa/Vô Nhân, Ngũ Âm Toán Chủ (chỉ rõ lĩnh vực ứng nghiệm), Đại/Tham Tướng, Cửa Đủ/Tướng Phát và 13 thể thức (Yểm, Tù, Bách, Chặn, Kích, Cắp, Chấp Đề, Đề Cách, Tứ Quách Cố Đổ...).");
-        instructionParts.push("  3. **Luận Giải Chuyên Sâu 12 Cung Phụ:** Phân tích sắc sảo đủ 12 cung (Mệnh, Huynh Đệ, Thê Thiếp/Phu Quân, Tử Tức, Tài Bạch, Điền Trạch, Quan Lộc, Nô Bộc, Tật Ách, Phúc Đức, Tướng Mạo, Phụ Mẫu) dựa trên sao đóng cung, Bát Môn, 4 góc thông thần và cung đối xung — nêu rõ các sự kiện đời thực tương ứng.");
-        instructionParts.push("  4. **Thế Trận Thần Sát, Bát Môn Trực Sử & Cửu Tinh Trực Phù:** Phân tích sâu cơ chế tương tác giữa Thái Ất, Văn Xương, Thần Kể, Thủy Kích, Kể Định, Bộ Tứ Thần, Quân Cơ/Thần Cơ/Dân Cơ, Ngũ Phúc, Đại/Tiểu Du, Phi Phù và Cửa Trực Sử.");
-        instructionParts.push(`  5. **Quẻ Dựng Nghiệp (6 Kỳ Biến Quẻ), Quẻ Lưu Niên Năm ${viewingYear} (Hào Động -> Quẻ Biến) & Lộ Trình 12 Tháng Âm Lịch Năm ${viewingYear}:** Giải mã chi tiết 6 Kỳ biến đổi theo từng chặng 6–9 năm, phân tích Hào vào việc & Quẻ Biến năm ${viewingYear}, đồng thời ĐIỂM TÊN CỤ THỂ từng tháng tốt nhất / tháng nguy hiểm nhất trong 12 tháng Âm lịch năm ${viewingYear} và việc gì sẽ xảy ra.`);
-        instructionParts.push(`  6. **Định Thời Chính Xác Các Năm Trọng Đại Nhất Cả Đời & Từng Năm Giai Đoạn ${thaiAtChart?.annualTimeline?.[0]?.year || viewingYear}–${thaiAtChart?.annualTimeline?.[thaiAtChart.annualTimeline.length - 1]?.year || viewingYear + 10}:** Dựa trên Phi Lộc - Phi Mã (Lộc Mã Giao Trì), Hạn Dương Cửu / Bách Lục (Lớn 10 năm & Nhỏ 1 năm), Đại Hạn, Tiểu Vận, Thủy Kích theo Can Năm, Ngũ Âm Toán Chủ năm và Ngũ Vận Lục Khí tạng phủ: PHẢI CHỐT ĐÍCH DANH NĂM NÀO (Dương lịch + Can Chi + Tuổi âm) XẢY RA SỰ VIỆC GÌ CỤ THỂ (Tài lộc/Công danh, Hôn nhân/Gia đạo, Nhà đất/Di chuyển, Sức khỏe/Tai ách tạng phủ, Kiện tụng/Hao tài).`);
-        instructionParts.push("  7. **Chiến Lược Dụng Thời & Đạo Cải Mệnh:** Phương pháp tiến thoái đúng năm đúng tháng, bảo vệ tạng phủ dễ bệnh và chuyển hóa hung sát bằng trí tuệ Thái Ất.");
+        instructionParts.push("  2. **Cục Diện Toán Chủ - Khách - Định, Ngũ Âm, Tam Tài & 13 Thể Thức Biến:** Đánh giá thắng/bại giữa Chủ/Khách/Định Toán, tính Hòa/Thái Quá/Bất Cập (theo cung Dương–Âm của Thái Ất & Nhị Mục), Vô Thiên/Vô Địa/Vô Nhân, Ngũ Âm Toán Chủ (lưu ý Giốc là dịch tễ/bệnh dịch, tang chế & biến động bên ngoài — tr.207), Đại/Tham Tướng, Cửa Đủ/Tướng Phát và đủ các thể thức: Xung, Đối/Cách, Yểm, Tù, Nội Bách/Ngoại Bách, Chặn (Quan/Bế/Tính), Cắp (Hiệp), Đề Hiệp, Chấp Đề, Đề Cách, Nhị Mục Đồng Cung (1,8,3,7 Chủ thắng vs 4,9,2,6 Khách thắng), Tứ Quách Cố Đổ (phân biệt đúng nguyên tác tr.125 và cảnh báo tổng hợp tham khảo).");
+        instructionParts.push("  3. **Luận Giải Chuyên Sâu 12 Cung Phụ:** Phân tích sắc sảo đủ 12 cung (Mệnh, Huynh Đệ, Thê Thiếp/Phu Quân, Tử Tức, Tài Bạch, Điền Trạch, Quan Lộc, Nô Bộc, Tật Ách, Phúc Đức, Tướng Mạo, Phụ Mẫu) dựa trên sao đóng cung, Dương/Âm & Nội/Ngoại, Bát Môn, 4 góc thông thần, cung đối xung và các quãng tuổi Phi Lộc/Phi Mã/Dương Cửu/Bách Lục — nêu rõ các xu hướng sự kiện đời thực tương ứng.");
+        instructionParts.push("  4. **Thế Trận Thần Sát, Bát Môn Trực Sử (Năm Sinh) & Cửu Tinh Trực Phù:** Phân tích sâu cơ chế tương tác giữa Thái Ất, Văn Xương, Thần Kể, Thủy Kích (xét theo Can Năm × Ngũ Hành cung), Kể Định, Bộ Tứ Thần, Quân Cơ/Thần Cơ/Dân Cơ, Ngũ Phúc, Đại/Tiểu Du, Phi Phù (ghi rõ chỉ mang tính tham khảo hiện đại — tr.240), Bát Môn Trực Sử năm sinh và sao dẫn đầu Cửu Tinh Trực Phù.");
+        instructionParts.push(`  5. **Quẻ Dựng Nghiệp (6 Kỳ Biến Quẻ), Quẻ Lưu Niên Năm ${viewingYear} (Hào Động -> Quẻ Biến) & Lộ Trình 12 Tháng Âm Lịch Năm ${viewingYear}:** Giải mã chi tiết 6 Kỳ biến đổi theo từng chặng 6–9 năm, phân tích Hào vào việc & Quẻ Biến năm ${viewingYear} (lưu ý rõ cách chia Hào 1–6 theo tháng là quy ước tham khảo hiện đại), đồng thời điểm tên cụ thể các tháng Âm lịch thuận lợi nhất / cần cẩn trọng nhất trong 12 tháng năm ${viewingYear} kèm cung Thái Ất tháng, ý nghĩa quẻ bản/quẻ biến và khuyến nghị thực tế.`);
+        instructionParts.push(`  6. **Định Thời Các Năm Trọng Đại & Từng Năm Giai Đoạn ${thaiAtChart?.annualTimeline?.[0]?.year || viewingYear}–${thaiAtChart?.annualTimeline?.[thaiAtChart.annualTimeline.length - 1]?.year || viewingYear + 10}:** Dựa trên Phi Lộc - Phi Mã (Lộc Mã Giao Trì), Hạn Dương Cửu / Bách Lục (Lớn 10 năm & Nhỏ 1 năm), Đại Hạn Thái Ất (1–5t tại Chi Tháng, từ 6t mỗi năm 1 cung), Tiểu Vận, Thủy Kích (Can Năm × Ngũ Hành cung), Ngũ Âm Toán Chủ năm và Ngũ Vận Lục Khí tạng phủ: chỉ rõ từng năm có xu hướng nổi bật nhất về tài lộc/công danh, hôn nhân/gia đạo, nhà đất/di chuyển, sức khỏe/tạng phủ hay tranh chấp/hao tài (kèm tháng trọng điểm nếu có).`);
+        instructionParts.push("  7. **Chiến Lược Dụng Thời & Đạo Cải Mệnh:** Phương pháp tiến thoái đúng năm đúng tháng, bảo vệ tạng phủ dễ suy yếu và quản trị rủi ro theo tinh thần Thái Ất.");
         
-        instructionParts.push("- Vẽ **Đồ bản Cửu Cung Thái Ất 3x3** chuẩn Biệt số (Tốn 9, Ngọ 2, Khôn 7 / Mão 4, Trung 5, Dậu 6 / Cấn 3, Tý 8, Càn 1) bằng mã HTML:");
-        instructionParts.push('<table class="w-full border-collapse text-center border-2 border-amber-700 bg-amber-50 mb-4">\n  <tbody>\n    <tr>\n      <td class="w-1/3 border border-amber-600 p-2 align-top text-[11px]"><b>Tốn(9)</b><br>[Sao: ...]</td>\n      <td class="w-1/3 border border-amber-600 p-2 align-top text-[11px]"><b>Ngọ(2)</b><br>[Sao: ...]</td>\n      <td class="w-1/3 border border-amber-600 p-2 align-top text-[11px]"><b>Khôn(7)</b><br>[Sao: ...]</td>\n    </tr>\n    <tr>\n      <td class="border border-amber-600 p-2 align-top text-[11px]"><b>Mão(4)</b><br>[Sao: ...]</td>\n      <td class="border border-amber-600 p-2 align-top text-[11px]"><b>Trung(5)</b><br>[Sao: ...]</td>\n      <td class="border border-amber-600 p-2 align-top text-[11px]"><b>Dậu(6)</b><br>[Sao: ...]</td>\n    </tr>\n    <tr>\n      <td class="border border-amber-600 p-2 align-top text-[11px]"><b>Cấn(3)</b><br>[Sao: ...]</td>\n      <td class="border border-amber-600 p-2 align-top text-[11px]"><b>Tý(8)</b><br>[Sao: ...]</td>\n      <td class="border border-amber-600 p-2 align-top text-[11px]"><b>Càn(1)</b><br>[Sao: ...]</td>\n    </tr>\n  </tbody>\n</table>');
+        instructionParts.push("- Vẽ **Đồ bản Cửu Cung Thái Ất 3x3** chuẩn Biệt số (Tốn 9, Ngọ 2, Khôn 7 / Mão 4, Trung 5, Dậu 6 / Cấn 3, Tý 8, Càn 1) bằng mã HTML. **BẮT BUỘC GIỮ ĐỦ CẢ 8 CUNG GIÁN THẦN** ngay trong 4 ô góc có nhãn rõ từng cung (Tốn(9) gồm Thìn / Tốn(9) / Tỵ; Khôn(7) gồm Mùi / Khôn(7) / Thân; Cấn(3) gồm Sửu / Cấn(3) / Dần; Càn(1) gồm Tuất / Càn(1) / Hợi), tuyệt đối không bỏ sót hoặc gộp lẫn sao giữa chính cung và gián thần:");
+        instructionParts.push('<table class="w-full border-collapse text-center border-2 border-amber-700 bg-amber-50 mb-4">\n  <tbody>\n    <tr>\n      <td class="w-1/3 border border-amber-600 p-2 align-top text-[11px]"><b>Tốn(9) [Góc ĐN]</b><br>Thìn: [...]<br>Tốn(9): [...]<br>Tỵ: [...]</td>\n      <td class="w-1/3 border border-amber-600 p-2 align-top text-[11px]"><b>Ngọ(2)</b><br>[Sao: ...]</td>\n      <td class="w-1/3 border border-amber-600 p-2 align-top text-[11px]"><b>Khôn(7) [Góc TN]</b><br>Mùi: [...]<br>Khôn(7): [...]<br>Thân: [...]</td>\n    </tr>\n    <tr>\n      <td class="border border-amber-600 p-2 align-top text-[11px]"><b>Mão(4)</b><br>[Sao: ...]</td>\n      <td class="border border-amber-600 p-2 align-top text-[11px]"><b>Trung(5)</b><br>[Sao: ...]</td>\n      <td class="border border-amber-600 p-2 align-top text-[11px]"><b>Dậu(6)</b><br>[Sao: ...]</td>\n    </tr>\n    <tr>\n      <td class="border border-amber-600 p-2 align-top text-[11px]"><b>Cấn(3) [Góc ĐB]</b><br>Sửu: [...]<br>Cấn(3): [...]<br>Dần: [...]</td>\n      <td class="border border-amber-600 p-2 align-top text-[11px]"><b>Tý(8)</b><br>[Sao: ...]</td>\n      <td class="border border-amber-600 p-2 align-top text-[11px]"><b>Càn(1) [Góc TB]</b><br>Tuất: [...]<br>Càn(1): [...]<br>Hợi: [...]</td>\n    </tr>\n  </tbody>\n</table>');
 
         instructionParts.push("- Mọi bài luận BẮT BUỘC có tiêu đề: **<span style=\"color: #d97706; font-size: 20px; font-weight: bold; margin-bottom: 12px; display: block; border-bottom: 2px solid #d97706; padding-bottom: 4px;\">Thái Ất Thần Kinh - Diễn Toán Cơ Trời</span>**");
       }
@@ -246,13 +249,60 @@ export const ThaiAtTab: React.FC<ThaiAtTabProps> = ({ date, lunarInfo, onRequire
       instructionParts.push("**YÊU CẦU CHUNG VỀ GIAO DIỆN:**");
       instructionParts.push("- BẮT BUỘC bọc TOÀN BỘ câu trả lời trong thẻ: <div class=\"text-[14px] leading-[1.7] text-slate-800\"> ... </div>");
       instructionParts.push("- TUYỆT ĐỐI KHÔNG xuất bất kỳ câu cảnh báo, lưu ý kỹ thuật hoặc tuyên bố miễn trừ trách nhiệm nào. Hãy bắt đầu trực tiếp vào nội dung theo cấu trúc yêu cầu.");
+
+      let birthDateDisplay = "Không có";
+      if (!isNoDate) {
+        const yNum = parseInt(inputYear, 10);
+        const mNum = parseInt(inputMonth, 10);
+        const dNum = parseInt(inputDay, 10);
+        try {
+          if (isLunarInput) {
+            const lunarObj = Lunar.fromYmd(yNum, isLeapMonth ? -mNum : mNum, dNum);
+            const solarObj = lunarObj.getSolar();
+            birthDateDisplay = `${dNum}/${mNum}${isLeapMonth ? " (nhuận)" : ""}/${yNum} (Âm lịch) <=> ${solarObj.getDay()}/${solarObj.getMonth()}/${solarObj.getYear()} (Dương lịch), Giờ ${birthTime}:00`;
+          } else {
+            const solarObj = Solar.fromYmd(yNum, mNum, dNum);
+            const lunarObj = solarObj.getLunar();
+            const lMonthRaw = lunarObj.getMonth();
+            const lLeap = lMonthRaw < 0;
+            birthDateDisplay = `${dNum}/${mNum}/${yNum} (Dương lịch) <=> ${lunarObj.getDay()}/${Math.abs(lMonthRaw)}${lLeap ? " (nhuận)" : ""}/${lunarObj.getYear()} (Âm lịch), Giờ ${birthTime}:00`;
+          }
+        } catch {
+          birthDateDisplay = `${inputDay}/${inputMonth}/${inputYear} (${isLunarInput ? `Âm lịch${isLeapMonth ? " (nhuận)" : ""}` : "Dương lịch"}), Giờ ${birthTime}:00`;
+        }
+      }
       
       instructionParts.push("**THÔNG TIN NỀN TẢNG:**");
-      instructionParts.push("- Năm hiện tại thực tế: " + currentYear + " | Năm đang chọn xem vận hạn chi tiết: " + viewingYear + " (Tuổi âm: " + (thaiAtChart?.viewingAge || currentAge) + ")");
-      instructionParts.push("- NGƯỜI LẬP: " + (fullName || "Ẩn danh") + " (" + (gender === "nam" ? "Nam" : "Nữ") + ", Chiều hành vận 12 cung: " + (thaiAtChart?.isClockwise ? "Thuận (Dương Nam / Âm Nữ)" : "Nghịch (Âm Nam / Dương Nữ)") + ")");
-      instructionParts.push("- NGÀY SINH: " + (isNoDate ? "Không có" : (inputDay + "/" + inputMonth + "/" + inputYear + " (" + (isLunarInput ? "Âm lịch" : "Dương lịch") + "), Giờ " + birthTime + ":00")));
+      instructionParts.push(
+        "- Năm hiện tại thực tế: " +
+          currentYear +
+          " | Năm đang chọn xem vận hạn chi tiết: " +
+          viewingYear +
+          (!isNoDate && thaiAtChart ? " (Tuổi âm: " + thaiAtChart.viewingAge + ")" : ""),
+      );
+      instructionParts.push("- NGƯỜI LẬP: " + (fullName || "Ẩn danh") + " (" + (gender === "nam" ? "Nam" : "Nữ") + (!isNoDate && thaiAtChart ? ", Chiều hành vận 12 cung: " + (thaiAtChart.isClockwise ? "Thuận (Dương Nam / Âm Nữ)" : "Nghịch (Âm Nam / Dương Nữ)") : "") + ")");
+      instructionParts.push("- NGÀY SINH: " + birthDateDisplay);
 
       if (!isNoDate && thaiAtChart) {
+        const formatPhiRanges = (arr: any[], maxItems: number) =>
+          arr.slice(0, maxItems).map((x: any) => `${x.age}–${x.age + 9}t(${x.chi}-${thaiAtChart.palaces[x.palaceId]?.cungPhu || ""})`).join(", ");
+        const formatHanRanges = (arr: any[], maxItems: number) =>
+          arr.slice(0, maxItems).map((x: any, idx: number, list: any[]) => {
+            const startAge = idx === 0 ? 1 : list[idx - 1].age + 1;
+            const rangeStr = startAge === x.age ? `${x.age}t` : `${startAge}–${x.age}t`;
+            return `${rangeStr}(${x.chi}-${thaiAtChart.palaces[x.palaceId]?.cungPhu || ""})`;
+          }).join(", ");
+        const palaceLabel = (id?: string) => {
+          if (!id) return "";
+          const p = thaiAtChart.palaces[id];
+          return p ? `${p.name}${p.cungPhu ? `(${p.cungPhu})` : ""}` : id;
+        };
+        const cornerNameMap = ["Góc Tây Bắc (Tuất-Càn-Hợi)", "Góc Đông Bắc (Sửu-Cấn-Dần)", "Góc Đông Nam (Thìn-Tốn-Tỵ)", "Góc Tây Nam (Mùi-Khôn-Thân)"];
+        const getCornerLabel = (id: string) => {
+          const idx = FOUR_CORNER_GROUPS.findIndex((g) => g.includes(id));
+          return idx >= 0 ? cornerNameMap[idx] : "Chính phương (không thuộc góc)";
+        };
+
         instructionParts.push("- CAN CHI TỨ TRỤ & NẠP GIÁP: " + thaiAtChart.canchi + "\n" +
           thaiAtChart.fourPillars.map((p: any) => `  + Trụ ${p.label}: ${p.ganZhi} (${p.napAm} - ${p.napAmElement}) => Can(${p.canScore}) + Chi(${p.chiScore}) + Nạp Âm(${p.napAmScore}) = ${p.totalScore}`).join("\n") +
           `\n  + TỔNG SỐ KỂ 4 TRỤ = ${thaiAtChart.tongSoKe} (Ngày+Giờ = ${thaiAtChart.ngayGioScore})`);
@@ -268,7 +318,7 @@ export const ThaiAtTab: React.FC<ThaiAtTabProps> = ({ date, lunarInfo, onRequire
   + Mệnh tại: ${thaiAtChart.palaces[thaiAtChart.menhCung]?.name || ""} (${thaiAtChart.menhCung}) | Thân tại: ${thaiAtChart.palaces[thaiAtChart.thanCung]?.name || ""} (${thaiAtChart.thanCung})
   + Thái Ất: ${thaiAtChart.palaces[thaiAtChart.thaiAtCung]?.name || ""} | Thần Kể: ${thaiAtChart.palaces[thaiAtChart.thanKeCung]?.name || ""} | Văn Xương: ${thaiAtChart.palaces[thaiAtChart.vanXuongCung]?.name || ""}
   + Thủy Kích (Khách Mục): ${thaiAtChart.palaces[thaiAtChart.khachMucCung]?.name || ""} | Kể Định: ${thaiAtChart.palaces[thaiAtChart.keDinhCung]?.name || ""}
-  + Thái Tuế: ${thaiAtChart.palaces[thaiAtChart.thaiTueCung]?.name || ""} | Thần Hợp: ${thaiAtChart.palaces[thaiAtChart.thanHopCung]?.name || ""} | Thái Âm: ${thaiAtChart.palaces[thaiAtChart.thaiAmCung]?.name || ""} | Phi Phù: ${thaiAtChart.palaces[thaiAtChart.phiPhuCung]?.name || ""}`);
+  + Thái Tuế: ${thaiAtChart.palaces[thaiAtChart.thaiTueCung]?.name || ""} | Thần Hợp: ${thaiAtChart.palaces[thaiAtChart.thanHopCung]?.name || ""} | Thái Âm: ${thaiAtChart.palaces[thaiAtChart.thaiAmCung]?.name || ""} | Phi Phù (tham khảo hiện đại): ${thaiAtChart.palaces[thaiAtChart.phiPhuCung]?.name || ""}`);
 
         const ta = thaiAtChart.toanAnalysis;
         instructionParts.push(`- TOÁN CHỦ - KHÁCH - ĐỊNH, TAM TÀI & 13 THỂ THỨC BIẾN:
@@ -279,12 +329,13 @@ export const ThaiAtTab: React.FC<ThaiAtTabProps> = ({ date, lunarInfo, onRequire
   + Cảnh báo Tam Tài: ${ta.tamTaiWarnings.length > 0 ? ta.tamTaiWarnings.join(" | ") : "Không phạm khuyết lớn"}
   + Cửa Đủ & Tướng Phát: ${thaiAtChart.cuaDuTuongPhat.join(" | ")}
   + Thể thức Biến: ${thaiAtChart.theThuc.join(" | ")}
-  + Tứ Quách Cố Đổ: ${thaiAtChart.tuQuachCoDo ? "PHẠM TỨ QUÁCH CỐ ĐỔ (Cấm mạo hiểm, phải giữ nền tảng)" : "Không phạm"}
+  + Tứ Quách Cố Đổ: ${thaiAtChart.tuQuachCoDo ? "CÓ CẢNH BÁO TỨ QUÁCH CỐ ĐỔ (xem rõ trong Thể thức Biến là đúng nguyên tác tr.125 hay cảnh báo tổng hợp tham khảo — ưu tiên giữ vững nền tảng)" : "Không phạm"}
   + Tương tác sao đặc biệt: ${thaiAtChart.starInteractions.join(" | ") || "Bình hòa"}`);
 
+        const trucPhuLeader = thaiAtChart.cuuTinhTrucPhu[0];
         instructionParts.push(`- BÁT MÔN, QUẺ DỊCH, 6 KỲ BIẾN QUẺ & NGÀY CHỊU KHÍ:
-  + Bát Môn Trực Sử: Cửa ${thaiAtChart.batMonTrucSu} (${BAT_MON_INFO[thaiAtChart.batMonTrucSu]?.type || ""} - ${BAT_MON_INFO[thaiAtChart.batMonTrucSu]?.desc || ""})
-  + Cửu Tinh Trực Phù: ${thaiAtChart.cuuTinhTrucPhu.map((c: any) => `${c.star}(${c.lucNghi})->${thaiAtChart.palaces[c.palaceId]?.name || c.palaceId}`).join(", ")}
+  + Bát Môn Trực Sử (NĂM SINH): Cửa ${thaiAtChart.batMonTrucSu} (${BAT_MON_INFO[thaiAtChart.batMonTrucSu]?.type || ""} - ${BAT_MON_INFO[thaiAtChart.batMonTrucSu]?.desc || ""})
+  + Cửu Tinh Trực Phù (Sao dẫn đầu [0]: ${trucPhuLeader ? `${trucPhuLeader.star} (${trucPhuLeader.lucNghi}) tại ${thaiAtChart.palaces[trucPhuLeader.palaceId]?.name || trucPhuLeader.palaceId}` : "Không rõ"}): ${thaiAtChart.cuuTinhTrucPhu.map((c: any) => `${c.star}(${c.lucNghi})->${thaiAtChart.palaces[c.palaceId]?.name || c.palaceId}`).join(", ")}
   + Quẻ Dựng Nghiệp: Số ${thaiAtChart.queDungNghiep.number} - ${thaiAtChart.queDungNghiep.name} (${thaiAtChart.queDungNghiep.element}): ${thaiAtChart.queDungNghiep.meaning}
   + Chu kỳ 6 Kỳ Biến Quẻ (Hào Dương 9 năm / Hào Âm 6 năm):
 ${thaiAtChart.sixKyBienQue.slice(0, 8).map((k: any) => `    * Kỳ ${k.kyIndex} (${k.startAge}-${k.endAge}t, ${k.yearsPerLine} năm): ${k.hexagramName} động ${k.lineLabel} -> Biến ${k.changedHexagramName}${thaiAtChart.viewingAge >= k.startAge && thaiAtChart.viewingAge <= k.endAge ? " [ĐANG HÀNH KỲ NÀY]" : ""}`).join("\n")}
@@ -293,21 +344,30 @@ ${thaiAtChart.sixKyBienQue.slice(0, 8).map((k: any) => `    * Kỳ ${k.kyIndex} 
   + Ngày Chịu Khí: ${thaiAtChart.ngayChiuKhi} (Số Chịu Khí = ${thaiAtChart.soChiuKhi})`);
 
         instructionParts.push(`- LỘ TRÌNH 12 THÁNG ÂM LỊCH NĂM ${thaiAtChart.viewingYear} (QUẺ THÁNG + HÀO ĐỘNG + BÁT MÔN):
-${thaiAtChart.monthlyForecasts.map((mf: any) => `  + Tháng ${mf.month} (${mf.monthCanChi}, Cục ${mf.cucThang}) [${mf.luckTag}]: ${mf.summary} Khuyến nghị: ${mf.actionAdvice}`).join("\n")}`);
+${thaiAtChart.monthlyForecasts.map((mf: any) => `  + Tháng ${mf.month} (${mf.monthCanChi}, Cục ${mf.cucThang}) [${mf.luckTag}]: Thái Ất tháng tại ${palaceLabel(mf.thaiAtThangCung)}; Cửa ${mf.batMonThang}; Quẻ ${mf.hexagram.name} (${mf.hexagram.meaning}) động ${mf.movingLine.lineLabel} -> Biến ${mf.movingLine.changedHexagramName} (${mf.movingLine.changedHexagramMeaning}) | Thời điểm tham khảo: ${mf.movingLine.timingMeaning} | ${mf.summary} Khuyến nghị: ${mf.actionAdvice}`).join("\n")}`);
 
-        instructionParts.push(`- PHI LỘC - PHI MÃ, HẠN DƯƠNG CỬU / BÁCH LỤC & ĐẠI HẠN:
+        instructionParts.push(`- PHI LỘC - PHI MÃ, HẠN DƯƠNG CỬU / BÁCH LỤC & ĐẠI HẠN THÁI ẤT:
   + Lộc Chủ (Can Năm ${thaiAtChart.phiLocMaInfo.canTuoi}): ${thaiAtChart.locChu}
-  + Lịch trình Phi Lộc (thuận): ${thaiAtChart.phiLoc.slice(0, 9).map((x: any) => `${x.age}t(${x.chi}-${thaiAtChart.palaces[x.palaceId]?.cungPhu || ""})`).join(", ")}
-  + Lịch trình Phi Mã (nghịch): ${thaiAtChart.phiMa.slice(0, 9).map((x: any) => `${x.age}t(${x.chi}-${thaiAtChart.palaces[x.palaceId]?.cungPhu || ""})`).join(", ")}
-  + Hạn Dương Cửu (Can Ngày, Lớn 10 năm): ${thaiAtChart.hanDuongCuu.slice(0, 8).map((x: any) => `${x.age}t(${x.chi}-${thaiAtChart.palaces[x.palaceId]?.cungPhu || ""})`).join(", ")}
-  + Hạn Bách Lục (Can Ngày Chịu Khí, Lớn 10 năm): ${thaiAtChart.hanBachLuc.slice(0, 8).map((x: any) => `${x.age}t(${x.chi}-${thaiAtChart.palaces[x.palaceId]?.cungPhu || ""})`).join(", ")}
+  + Lịch trình Phi Lộc (thuận, mỗi mốc quản 10 năm kể từ tuổi khởi): ${formatPhiRanges(thaiAtChart.phiLoc, 9)}
+  + Lịch trình Phi Mã (nghịch, mỗi mốc quản 10 năm kể từ tuổi khởi): ${formatPhiRanges(thaiAtChart.phiMa, 9)}
+  + Hạn Dương Cửu (Can Ngày, Lớn 10 năm — khoảng tuổi): ${formatHanRanges(thaiAtChart.hanDuongCuu, 8)}
+  + Hạn Bách Lục (Can Ngày Chịu Khí, Lớn 10 năm — khoảng tuổi): ${formatHanRanges(thaiAtChart.hanBachLuc, 8)}
+  + Quy tắc Đại Hạn Thái Ất (tr.240): 1–5 tuổi nằm tại Chi Tháng sinh; từ 6 tuổi trở đi mỗi năm chuyển 1 cung (KHÔNG phải Đại Hạn 10 năm của Tử Vi).
   + Đại Hạn đang xem (${thaiAtChart.viewingAge} tuổi): tại cung ${thaiAtChart.palaces[currentDaiVan?.palaceId]?.name || ""} (${thaiAtChart.palaces[currentDaiVan?.palaceId]?.cungPhu || ""}) (${currentDaiVan?.startAge}-${currentDaiVan?.endAge} tuổi)`);
 
         instructionParts.push(`- CÁC NĂM TRỌNG ĐẠI NHẤT CẢ ĐỜI (HỘI TỤ ĐA LỚP 18–80 TUỔI):
-${thaiAtChart.lifetimeMilestones.map((ms: any) => `  + Năm ${ms.year} (${ms.yearGanZhi}, ${ms.age} tuổi) [${ms.type}]: ${ms.headline} | Cơ sở: ${ms.triggers.join(", ")} | Sự việc cụ thể: ${ms.concreteOutcome}`).join("\n")}`);
+${thaiAtChart.lifetimeMilestones.map((ms: any) => `  + Năm ${ms.year} (${ms.yearGanZhi}, ${ms.age} tuổi) [${ms.type}]: ${ms.headline} | Cơ sở: ${ms.triggers.join(", ")} | Xu hướng sự việc: ${ms.concreteOutcome}`).join("\n")}`);
 
         instructionParts.push(`- DỰ BÁO HỘI TỤ CHI TIẾT TỪNG NĂM (${thaiAtChart.annualTimeline[0]?.year}–${thaiAtChart.annualTimeline[thaiAtChart.annualTimeline.length - 1]?.year}):
-${thaiAtChart.annualTimeline.map((yr: any) => `  + Năm ${yr.year} (${yr.yearGanZhi}, ${yr.age}t) [${yr.yearRating}]: Thái Ất tại ${thaiAtChart.palaces[yr.thaiAtNamCung]?.name}(${thaiAtChart.palaces[yr.thaiAtNamCung]?.cungPhu || ""}), Cửa ${yr.batMonAtThaiAtCung}; Thủy Kích tại ${thaiAtChart.palaces[yr.thuyKichNamCung]?.name}(${thaiAtChart.palaces[yr.thuyKichNamCung]?.cungPhu || ""}); Tiểu Vận ${yr.tieuVanCungPhu}, Đại Hạn ${yr.daiHanCungPhu}; Quẻ ${yr.queLuuNien.name} động H${yr.luuNienMovingLine.lineNumber}->${yr.luuNienMovingLine.changedHexagramName}; Toán Chủ ${yr.chuToanNam} (${yr.nguAmToanChu}); Vận Khí: ${yr.nguVanLucKhiNam.trungVan} (${yr.nguVanLucKhiNam.vanKhiRelation}); Tín hiệu: ${yr.convergedSignals.map((s: any) => `[${s.category}/${s.severity}] ${s.title}: ${s.concretePrediction}`).join(" || ")}${yr.peakMonths.length ? ` | Tháng tốt: T${yr.peakMonths.join(",T")}` : ""}${yr.cautionMonths.length ? ` | Tháng xấu: T${yr.cautionMonths.join(",T")}` : ""}`).join("\n")}`);
+${thaiAtChart.annualTimeline.map((yr: any) => {
+  const flags: string[] = [];
+  if (yr.isLocMaGiaoTriYear) flags.push("Lộc Mã Giao Trì");
+  if (yr.isPhiLocMilestone) flags.push("Mốc Phi Lộc");
+  if (yr.isPhiMaMilestone) flags.push("Mốc Phi Mã");
+  if (yr.tuQuachCoDoNam) flags.push("Tứ Quách Cố Đổ");
+  const kyStr = yr.activeKyBien ? `Kỳ ${yr.activeKyBien.kyIndex}(${yr.activeKyBien.startAge}-${yr.activeKyBien.endAge}t: ${yr.activeKyBien.hexagramName}->${yr.activeKyBien.changedHexagramName})` : "";
+  return `  + Năm ${yr.year} (${yr.yearGanZhi}, ${yr.age}t) [${yr.yearRating}]: Thái Ất tại ${palaceLabel(yr.thaiAtNamCung)}, Cửa ${yr.batMonAtThaiAtCung}; Văn Xương ${palaceLabel(yr.vanXuongNamCung)}; Thủy Kích ${palaceLabel(yr.thuyKichNamCung)}; Kể Định ${palaceLabel(yr.keDinhNamCung)}; Phi Phù(tk) ${palaceLabel(yr.phiPhuNamCung)}; Thái Tuế ${palaceLabel(yr.thaiTueNamCung)}; Thái Âm ${palaceLabel(yr.thaiAmNamCung)}; Đại Du ${palaceLabel(yr.daiDuNamCung)}; Tiểu Du ${palaceLabel(yr.tieuDuNamCung)}; Tiểu Vận ${yr.tieuVanCungPhu}, Đại Hạn ${yr.daiHanCungPhu}; Hạn DC Lớn ${palaceLabel(yr.hanDuongCuuLonPalaceId)}/Nhỏ ${palaceLabel(yr.hanDuongCuuNhoPalaceId)}, Hạn BL Lớn ${palaceLabel(yr.hanBachLucLonPalaceId)}/Nhỏ ${palaceLabel(yr.hanBachLucNhoPalaceId)}; Quẻ ${yr.queLuuNien.name} động H${yr.luuNienMovingLine.lineNumber}->${yr.luuNienMovingLine.changedHexagramName}${kyStr ? ` | ${kyStr}` : ""}; Toán Chủ ${yr.chuToanNam}/Khách ${yr.khachToanNam}/Định ${yr.dinhToanNam} (${yr.nguAmToanChu}); Vận Khí: ${yr.nguVanLucKhiNam.trungVan} (${yr.nguVanLucKhiNam.vanKhiRelation}${yr.nguVanLucKhiNam.thienPhuType ? ` - ${yr.nguVanLucKhiNam.thienPhuType}` : ""}); Thủy Kích(Can×Hành): ${yr.thuyKichYearOmen}; Thể thức: ${yr.theThucNam.join("; ")}${flags.length ? ` | Cờ: ${flags.join(", ")}` : ""}; Tín hiệu: ${yr.convergedSignals.map((s: any) => `[${s.category}/${s.severity}] ${s.title}: ${s.concretePrediction}`).join(" || ")}${yr.peakMonths.length ? ` | Tháng thuận: T${yr.peakMonths.join(",T")}` : ""}${yr.cautionMonths.length ? ` | Tháng lưu ý: T${yr.cautionMonths.join(",T")}` : ""}`;
+}).join("\n")}`);
 
         const nv = thaiAtChart.nguVanLucKhi;
         instructionParts.push(`- NGŨ VẬN LỤC KHÍ GỐC NĂM SINH (${nv.yearCanChi}):
@@ -318,7 +378,20 @@ ${thaiAtChart.annualTimeline.map((yr: any) => `  + Năm ${yr.year} (${yr.yearGan
         instructionParts.push("- CHI TIẾT 12 CUNG PHỤ:");
         const cungPhuStr = Object.entries(thaiAtChart.palaces)
           .filter(([_, p]: [string, any]) => p.cungPhu)
-          .map(([id, p]: [string, any]) => "  + Cung " + p.cungPhu + " (tại " + p.name + ", " + id + "): [" + (p.stars.map((s: any) => s.name).join(", ") || "Không có sao") + "], Bát Môn: " + (p.batMon || "Gián thần không cửa"))
+          .map(([id, p]: [string, any]) => {
+            const def = THAI_AT_16_PALACES.find((d) => d.id === id);
+            const oppId = ThaiAtEngine.getOppositePalace(id);
+            const opp = thaiAtChart.palaces[oppId];
+            const flags: string[] = [];
+            if (p.isMenh) flags.push("MỆNH");
+            if (p.isThan) flags.push("THÂN");
+            const agesInfo: string[] = [];
+            if (p.phiLocAges?.length) agesInfo.push(`Phi Lộc(${p.phiLocAges.join(",")})`);
+            if (p.phiMaAges?.length) agesInfo.push(`Phi Mã(${p.phiMaAges.join(",")})`);
+            if (p.hanDuongCuu?.length) agesInfo.push(`Dương Cửu(${p.hanDuongCuu.join(",")})`);
+            if (p.hanBachLuc?.length) agesInfo.push(`Bách Lục(${p.hanBachLuc.join(",")})`);
+            return `  + Cung ${p.cungPhu}${flags.length ? ` [${flags.join("/")}]` : ""} (tại ${p.name}, ${id}, ${def?.polarity || ""}${def?.thaiAtPolarity ? `/Thái Ất:${def.thaiAtPolarity}` : ""}, ${def?.side || ""}, ${getCornerLabel(id)}, Đối xung: ${opp ? `${opp.name}${opp.cungPhu ? `(${opp.cungPhu})` : ""}` : oppId}): [${p.stars.map((s: any) => s.name).join(", ") || "Không có sao"}], Bát Môn: ${p.batMon || "Gián thần không cửa"}${agesInfo.length ? ` | Mốc tuổi: ${agesInfo.join("; ")}` : ""}`;
+          })
           .join("\n");
         instructionParts.push(cungPhuStr);
 
@@ -336,16 +409,16 @@ ${thaiAtChart.annualTimeline.map((yr: any) => `  + Năm ${yr.year} (${yr.yearGan
           {
             phaseIndex: 1,
             phaseLabelText: "🔮 1/2. Đang lập Cửu Cung, Toán Chủ-Khách & Luận 12 Cung Phụ...",
-            prompt: `Bạn là Đại Tông Sư Thái Ất Thần Kinh. Hãy thực hiện PHẦN 1/2 của bài luận giải chuyên sâu tuyệt đối (100% tiếng Việt thuần túy, không dùng chữ Hán, không dùng ký hiệu toán học LaTeX).
+            prompt: `Bạn là Đại Tông Sư Thái Ất Thần Kinh. Hãy thực hiện PHẦN 1/2 của bài luận giải chuyên sâu (100% tiếng Việt thuần túy, không dùng chữ Hán, không dùng ký hiệu toán học LaTeX).
 PHẦN 1 này bắt buộc trình bày đầy đủ và chi tiết các mục sau:
 - Tiêu đề lớn: **<span style="color: #d97706; font-size: 20px; font-weight: bold; margin-bottom: 12px; display: block; border-bottom: 2px solid #d97706; padding-bottom: 4px;">Thái Ất Thần Kinh - Diễn Toán Cơ Trời</span>**
-- Vẽ **Đồ bản Cửu Cung Thái Ất 3x3** chuẩn Biệt số (Tốn 9, Ngọ 2, Khôn 7 / Mão 4, Trung 5, Dậu 6 / Cấn 3, Tý 8, Càn 1) bằng bảng HTML điền đúng sao từ dữ liệu lá số:
+- Vẽ **Đồ bản Cửu Cung Thái Ất 3x3** chuẩn Biệt số (Tốn 9, Ngọ 2, Khôn 7 / Mão 4, Trung 5, Dậu 6 / Cấn 3, Tý 8, Càn 1) bằng bảng HTML, **GIỮ ĐỦ CẢ 8 CUNG GIÁN THẦN** có nhãn rõ từng cung ngay trong 4 ô góc (không bỏ sót hay gộp lẫn sao):
 <table class="w-full border-collapse text-center border-2 border-amber-700 bg-amber-50 mb-4">
   <tbody>
     <tr>
-      <td class="w-1/3 border border-amber-600 p-2 align-top text-[11px]"><b>Tốn(9)</b><br>[Sao: ...]</td>
+      <td class="w-1/3 border border-amber-600 p-2 align-top text-[11px]"><b>Tốn(9) [Góc ĐN]</b><br>Thìn: [...]<br>Tốn(9): [...]<br>Tỵ: [...]</td>
       <td class="w-1/3 border border-amber-600 p-2 align-top text-[11px]"><b>Ngọ(2)</b><br>[Sao: ...]</td>
-      <td class="w-1/3 border border-amber-600 p-2 align-top text-[11px]"><b>Khôn(7)</b><br>[Sao: ...]</td>
+      <td class="w-1/3 border border-amber-600 p-2 align-top text-[11px]"><b>Khôn(7) [Góc TN]</b><br>Mùi: [...]<br>Khôn(7): [...]<br>Thân: [...]</td>
     </tr>
     <tr>
       <td class="border border-amber-600 p-2 align-top text-[11px]"><b>Mão(4)</b><br>[Sao: ...]</td>
@@ -353,31 +426,31 @@ PHẦN 1 này bắt buộc trình bày đầy đủ và chi tiết các mục sa
       <td class="border border-amber-600 p-2 align-top text-[11px]"><b>Dậu(6)</b><br>[Sao: ...]</td>
     </tr>
     <tr>
-      <td class="border border-amber-600 p-2 align-top text-[11px]"><b>Cấn(3)</b><br>[Sao: ...]</td>
+      <td class="border border-amber-600 p-2 align-top text-[11px]"><b>Cấn(3) [Góc ĐB]</b><br>Sửu: [...]<br>Cấn(3): [...]<br>Dần: [...]</td>
       <td class="border border-amber-600 p-2 align-top text-[11px]"><b>Tý(8)</b><br>[Sao: ...]</td>
-      <td class="border border-amber-600 p-2 align-top text-[11px]"><b>Càn(1)</b><br>[Sao: ...]</td>
+      <td class="border border-amber-600 p-2 align-top text-[11px]"><b>Càn(1) [Góc TB]</b><br>Tuất: [...]<br>Càn(1): [...]<br>Hợi: [...]</td>
     </tr>
   </tbody>
 </table>
 - **1. Tổng Quan Tứ Kể, Khí Tiết Khí Cửu Cung, Nạp Giáp & Cốt Cách Bản Mệnh:** Phân tích chi tiết Tuế Kể, Nguyệt Kể, Nhật Kể Nhân Mệnh (Khối Dương), Thời Kế (Khối Dương/Âm), Trạng thái Khí (Vượng-Tướng-Thai-Một-Tù-Tử-Hưu-Phế) của cung Thái Ất theo Tiết Khí sinh, Mệnh/Thân và Tổng Số Kể 4 trụ.
-- **2. Cục Diện Toán Chủ - Khách - Định, Ngũ Âm, Tam Tài & 13 Thể Thức Biến:** Luận sâu Chủ/Khách/Định Toán, Ngũ Âm Toán Chủ (lĩnh vực ứng nghiệm cụ thể), tính Hòa/Bất Hòa, Vô Thiên/Vô Địa/Vô Nhân, Đại/Tham Tướng, Cửa Đủ/Tướng Phát, 13 Thể thức (Yểm, Tù, Bách, Chặn, Cắp, Chấp Đề, Đề Cách, Tứ Quách Cố Đổ...).
-- **3. Luận Giải Chuyên Sâu 12 Cung Phụ:** Luận sâu đủ 12 cung (Mệnh, Huynh Đệ, Thê Thiếp/Phu Quân, Tử Tức, Tài Bạch, Điền Trạch, Quan Lộc, Nô Bộc, Tật Ách, Phúc Đức, Tướng Mạo, Phụ Mẫu), phân tích tương tác chính tinh - phụ tinh - Bát Môn - 4 góc thông thần - cung đối xung và SỰ KIỆN ĐỜI THỰC ứng với từng cung.`
+- **2. Cục Diện Toán Chủ - Khách - Định, Ngũ Âm, Tam Tài & 13 Thể Thức Biến:** Luận sâu Chủ/Khách/Định Toán, Ngũ Âm Toán Chủ (lưu ý Giốc là dịch tễ/bệnh dịch, tang chế & biến động bên ngoài — tr.207), tính Hòa/Thái Quá/Bất Cập (phối Âm Dương cung Thái Ất & Nhị Mục), Vô Thiên/Vô Địa/Vô Nhân, Đại/Tham Tướng, Cửa Đủ/Tướng Phát và đủ các Thể thức (Xung, Đối/Cách, Yểm, Tù, Nội/Ngoại Bách, Chặn Quan/Bế/Tính, Cắp Hiệp, Đề Hiệp, Chấp Đề, Đề Cách, Nhị Mục Đồng Cung 1,8,3,7 vs 4,9,2,6, Tứ Quách Cố Đổ).
+- **3. Luận Giải Chuyên Sâu 12 Cung Phụ:** Luận sâu đủ 12 cung (Mệnh, Huynh Đệ, Thê Thiếp/Phu Quân, Tử Tức, Tài Bạch, Điền Trạch, Quan Lộc, Nô Bộc, Tật Ách, Phúc Đức, Tướng Mạo, Phụ Mẫu), phân tích tương tác chính tinh - phụ tinh - Dương/Âm - Nội/Ngoại - Bát Môn - 4 góc thông thần - cung đối xung - quãng tuổi Phi Lộc/Phi Mã/Dương Cửu/Bách Lục và xu hướng sự kiện đời thực.`
           },
           {
             phaseIndex: 2,
-            phaseLabelText: "🔮 2/2. Đang chốt Quẻ Dịch, Lộ Trình 12 Tháng & Chính Xác Năm Xảy Ra Sự Việc...",
-            prompt: `Hãy thực hiện PHẦN 2/2 (hoàn thiện trọn vẹn bài luận Thái Ất Thần Kinh, 100% tiếng Việt thuần túy, TUYỆT ĐỐI KHÔNG NÓI CHUNG CHUNG).
+            phaseLabelText: "🔮 2/2. Đang chốt Quẻ Dịch, Lộ Trình 12 Tháng & Chính Xác Năm Trọng Điểm...",
+            prompt: `Hãy thực hiện PHẦN 2/2 (hoàn thiện trọn vẹn bài luận Thái Ất Thần Kinh, 100% tiếng Việt thuần túy, bám sát dữ liệu tính sẵn, không phán cứng định mệnh 100% và không bịa đặt năm ngoài phạm vi dữ liệu).
 Kiểm tra phần cuối bài trước: nếu có ý đang dở hãy viết nối liền mạch ngay, sau đó trình bày sắc bén 4 mục cuối:
-- **4. Thế Trận Thần Sát, Bát Môn Trực Sử & Cửu Tinh Trực Phù:** Phân tích cơ chế tương tác thực tế của Thái Ất, Văn Xương, Thần Kể, Thủy Kích, Kể Định, Bộ Tứ Thần, Quân Cơ/Thần Cơ/Dân Cơ, Ngũ Phúc, Đại/Tiểu Du, Phi Phù và Cửa Trực Sử.
-- **5. Quẻ Dựng Nghiệp (6 Kỳ Biến Quẻ), Quẻ Lưu Niên Năm ${viewingYear} & Lộ Trình 12 Tháng Âm Lịch Năm ${viewingYear}:** Phân tích từng chặng 6–9 năm trong 6 Kỳ Biến Quẻ, giải mã Quẻ Lưu Niên + Hào Động + Quẻ Biến của năm ${viewingYear}, đồng thời ĐIỂM TÊN CỤ THỂ các tháng Âm lịch vượng nhất và các tháng hung hiểm nhất trong 12 tháng của năm ${viewingYear} (kèm sự việc dễ phát sinh từng tháng).
-- **6. Định Thời Chính Xác Các Năm Trọng Đại Cả Đời & Từng Năm Giai Đoạn ${thaiAtChart?.annualTimeline?.[0]?.year || viewingYear}–${thaiAtChart?.annualTimeline?.[thaiAtChart.annualTimeline.length - 1]?.year || viewingYear + 10}:** Dựa chặt chẽ vào dữ liệu hội tụ đã tính sẵn (Phi Lộc/Phi Mã, Lộc Mã Giao Trì, Hạn Dương Cửu/Bách Lục lớn và nhỏ, Tiểu Vận, Đại Hạn, Ngũ Âm Toán Chủ, Thủy Kích theo Can Năm, Ngũ Vận Lục Khí), PHẢI CHỐT ĐÍCH DANH:
-  + Năm nào (Dương lịch + Can Chi + Tuổi âm) bùng nổ Tài lộc / Thăng chức / Ký hợp đồng lớn (và tháng nào rõ nhất)?
-  + Năm nào có Hỷ tín Hôn nhân / Sinh con hoặc Rạn nứt gia đạo?
-  + Năm nào Mua bán nhà đất / Xây dựng / Chuyển chỗ ở hoặc Đi làm ăn xa?
-  + Năm nào gặp Hạn Sức khỏe / Phẫu thuật / Tai nạn / Tang chế (chỉ rõ tạng phủ dễ mắc theo Ngũ Vận Lục Khí)?
-  + Năm nào Tranh chấp pháp lý / Kiện tụng / Hao tài?
-  + Điểm qua từng năm từ ${thaiAtChart?.annualTimeline?.[0]?.year || viewingYear} đến ${thaiAtChart?.annualTimeline?.[thaiAtChart.annualTimeline.length - 1]?.year || viewingYear + 10} — mỗi năm ghi rõ 1–2 sự kiện cụ thể nhất và tháng trọng điểm.
-- **7. Chiến Lược Dụng Thời & Đạo Cải Mệnh:** Lời khuyên hành động cụ thể theo đúng mốc năm/tháng đã chốt ở trên.`
+- **4. Thế Trận Thần Sát, Bát Môn Trực Sử (Năm Sinh) & Cửu Tinh Trực Phù:** Phân tích cơ chế tương tác thực tế của Thái Ất, Văn Xương, Thần Kể, Thủy Kích (theo Can Năm × Ngũ Hành cung), Kể Định, Bộ Tứ Thần, Quân Cơ/Thần Cơ/Dân Cơ, Ngũ Phúc, Đại/Tiểu Du, Phi Phù (nêu rõ chỉ tham khảo hiện đại — tr.240), Bát Môn Trực Sử năm sinh và sao dẫn đầu Cửu Tinh Trực Phù.
+- **5. Quẻ Dựng Nghiệp (6 Kỳ Biến Quẻ), Quẻ Lưu Niên Năm ${viewingYear} & Lộ Trình 12 Tháng Âm Lịch Năm ${viewingYear}:** Phân tích từng chặng 6–9 năm trong 6 Kỳ Biến Quẻ, giải mã Quẻ Lưu Niên + Hào Động + Quẻ Biến năm ${viewingYear} (ghi rõ việc chia Hào 1–6 theo tháng là quy ước tham khảo hiện đại), đồng thời điểm tên cụ thể các tháng Âm lịch thuận lợi nhất và các tháng cần cẩn trọng nhất trong 12 tháng năm ${viewingYear} (dựa trên Thái Ất tháng, Bát Môn, ý nghĩa quẻ bản/quẻ biến).
+- **6. Định Thời Các Năm Trọng Đại & Từng Năm Giai Đoạn ${thaiAtChart?.annualTimeline?.[0]?.year || viewingYear}–${thaiAtChart?.annualTimeline?.[thaiAtChart.annualTimeline.length - 1]?.year || viewingYear + 10}:** Dựa chặt chẽ vào dữ liệu hội tụ đã tính sẵn (Phi Lộc/Phi Mã, Lộc Mã Giao Trì, Hạn Dương Cửu/Bách Lục lớn và nhỏ, Tiểu Vận, Đại Hạn Thái Ất 1–5t/1 năm 1 cung, Ngũ Âm Toán Chủ, Thủy Kích Can Năm × Ngũ Hành cung, Ngũ Vận Lục Khí), nêu rõ xu hướng nổi bật nhất về:
+  + Năm nào (Dương lịch + Can Chi + Tuổi âm) có xu hướng mạnh về Tài lộc / Thăng chức / Ký hợp đồng lớn (và tháng nào thuận nhất)?
+  + Năm nào nổi bật Hỷ tín Hôn nhân / Sinh con hoặc rủi ro căng thẳng gia đạo?
+  + Năm nào thuận lợi hoặc biến động về Nhà đất / Xây dựng / Chuyển chỗ ở / Đi xa?
+  + Năm nào cần cảnh giác Sức khỏe / Phẫu thuật / Tai nạn / Tang chế (chỉ rõ tạng phủ dễ suy yếu theo Ngũ Vận Lục Khí)?
+  + Năm nào cần phòng Tranh chấp pháp lý / Kiện tụng / Hao tài?
+  + Điểm qua từng năm từ ${thaiAtChart?.annualTimeline?.[0]?.year || viewingYear} đến ${thaiAtChart?.annualTimeline?.[thaiAtChart.annualTimeline.length - 1]?.year || viewingYear + 10} — mỗi năm ghi rõ 1–2 xu hướng sự kiện cụ thể nhất và tháng trọng điểm.
+- **7. Chiến Lược Dụng Thời & Đạo Cải Mệnh:** Lời khuyên hành động và quản trị rủi ro cụ thể theo đúng mốc năm/tháng đã nêu.`
           }
         ];
 
