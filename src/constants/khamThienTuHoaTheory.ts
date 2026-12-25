@@ -24,7 +24,7 @@ Hệ thống Khâm Thiên Tứ Hóa Bắc Phái coi Tứ Hóa (Lộc, Quyền, K
 - Quý: Phá Quân Lộc, Cự Môn Quyền, Thái Âm Khoa, Tham Lang Kỵ
 
 3. CƠ CHẾ LAI NHÂN CUNG & TỰ HÓA NÂNG CAO:
-- **LAI NHÂN CUNG**: Cung vị chứa Thiên Can năm sinh của đương số. Là điểm khởi đầu phát xạ Tứ Hóa năm sinh, đại diện cho nghiệp lực Tiên Thiên và trọng tâm cuộc đời. (Lưu ý: Không chọn Tý, Sửu làm Lai Nhân Cung do thuộc Không Vong/khí chưa tụ, ngoại trừ xét tuổi Tý Sửu thì ưu tiên).
+- **LAI NHÂN CUNG**: Cung vị chứa Thiên Can năm sinh của đương số. Là điểm khởi đầu phát xạ Tứ Hóa năm sinh, đại diện cho nghiệp lực Tiên Thiên và trọng tâm cuộc đời. (Lưu ý: Không chọn Tý, Sửu làm Lai Nhân Cung do trong Ngũ Hổ Độn, Can cung Tý trùng Dần và Can cung Sửu trùng Mão; Thiên Can năm sinh luôn xuất hiện đúng 1 lần trong 10 cung từ Dần đến Hợi).
 - **TỰ HÓA (ĐỘNG THÁI CỦA KHÍ)**:
   + **Ly Tâm Tự Hóa**: Can của chính cung làm sao trong chính cung hóa (Lộc/Quyền/Khoa/Kỵ). Khí phát tán ra ngoài, biểu thị chủ động cho đi, đầu tư, bộc lộ, buông bỏ hoặc tự hao tổn.
   + **Hướng Tâm Tự Hóa**: Can của CUNG ĐỐI DIỆN làm sao trong cung đang xét hóa. Khí nạp vào từ ngoài, biểu thị thu về, tiếp nhận, được lợi hoặc chịu áp lực/ràng buộc từ môi trường bên ngoài.

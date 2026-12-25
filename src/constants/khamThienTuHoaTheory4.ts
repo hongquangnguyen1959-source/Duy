@@ -31,7 +31,7 @@ export const KHAM_THIEN_TU_HOA_THEORY_4 = `BỔ SUNG KIẾN THỨC KHÂM THIÊN 
 5. ĐÀO HOA VÀ HÔN NHÂN TRONG KHÂM THIÊN:
 - **Đào Hoa Tinh**: Tham Lang (Chính đào hoa - linh hoạt, sức hấp dẫn), Liêm Trinh (Thứ đào hoa - sâu sắc, nghiệp duyên).
 - **Mệnh có Đào Hoa Tinh (Không bị Kỵ xung)**: Nhân duyên tốt, khéo léo, dễ được yêu mến.
-- **Phu Thê an tại Tí (M Tử)**: Phối ngẫu có đào hoa, phối ngẫu có con cái.
+- **Phu Thê an tại Tí (tức Mệnh an tại Dần)**: Phối ngẫu có đào hoa, phối ngẫu dễ có duyên con cái.
 - **Tổ hợp Cự Môn + Hóa Kỵ (Mệnh/Tài)**: Lời nói thành gánh nặng, dễ gặp thị phi, lừa gạt, hao tài do phán đoán sai lầm.
 
 6. BẢN CHẤT CỦA 10 THIÊN CAN TẠI MỆNH CUNG:

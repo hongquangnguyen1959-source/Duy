@@ -94,7 +94,7 @@ export const TuViCell: React.FC<TuViCellProps> = ({
     // Hỏa: Đỏ
     if ([
       'Thái Dương', 'Liêm Trinh', 'Hỏa Tinh', 'Linh Tinh', 'Địa Không', 'Địa Kiếp',
-      'Thiên Khôi', 'Thiên Việt', 'Thiên Mã', 'Thiên Hình', 'Cô Thần', 'Quả Tú',
+      'Thiên Khôi', 'Thiên Việt', 'Thiên Mã', 'Thiên Hình',
       'Kiếp Sát', 'Quan Phù', 'Tử Phù', 'Bệnh Phù', 'Điếu Khách', 'Phục Binh',
       'Phi Liêm', 'Quan Phủ', 'Thiên Không', 'Thiên Giải', 'Thiên Đức', 'Nguyệt Đức',
       'Thiên Sát', 'Thiên Nguyệt', 'Phá Toái', 'Thiên Quan', 'Thái Tuế', 'Tuế Phá',
@@ -113,7 +113,7 @@ export const TuViCell: React.FC<TuViCellProps> = ({
       'Tử Vi', 'Thiên Phủ', 'Lộc Tồn', 'Tả Phụ', 'Tả Phù', 'Thiên Phúc',
       'Quốc Ấn', 'Thai Phụ', 'Phong Cáo', 'Thiên Tài', 'Thiên Thọ',
       'Thiên Thương', 'Thiên Trù', 'Địa Giải', 'Phúc Đức', 'Thiên Vu',
-      'Thiên La', 'Địa Võng', 'Cô Thần'
+      'Thiên La', 'Địa Võng', 'Cô Thần', 'Quả Tú'
     ].includes(cleanStar)) return 'text-amber-600';
     // Kim: Xám (Slate)
     if ([

@@ -612,7 +612,7 @@ export function calculateTuVi(
       ? `Cung ${cells[laiNhanCungIndex].cung} (${cells[laiNhanCungIndex].canChi})`
       : 'Chưa xác định';
 
-  // Tính sẵn Bảng Phi Hóa Tứ Hóa 12 Cung & Tự Hóa Ly Tâm (Ground Truth cho Khâm Thiên Tứ Hóa)
+  // Tính sẵn Bảng Phi Hóa Tứ Hóa 12 Cung & Tự Hóa Ly Tâm + Hướng Tâm (Ground Truth cho Khâm Thiên Tứ Hóa)
   const phiHoaByPalace = Array.from({ length: 12 }, (_, idx) => {
     const cungCan = cells[idx].cungCanIndex;
     const targets = tuHoaMap[cungCan];
@@ -622,7 +622,7 @@ export function calculateTuVi(
       const targetPalaceLabel =
         targetPalaceIdx !== -1
           ? isTuHoa
-            ? `Tự Hóa ${tuHoaShort[hIdx]} (${starName})`
+            ? `Tự Hóa ${tuHoaShort[hIdx]} Ly Tâm (${starName})`
             : `Phi ${tuHoaShort[hIdx]} (${starName}) → Cung ${cells[targetPalaceIdx].cung}`
           : `${tuHoaShort[hIdx]} (${starName})`;
       return {
@@ -640,6 +640,22 @@ export function calculateTuVi(
       canChi: cells[idx].canChi,
       items,
       summary: items.map((it) => it.summary).join('; '),
+    };
+  });
+
+  // Tự Hóa Hướng Tâm: Can của cung đối diện làm sao đang tọa thủ ở bản cung hóa (khí nạp vào từ đối cung)
+  const huongTamTuHoaByPalace = Array.from({ length: 12 }, (_, idx) => {
+    const oppIdx = (idx + 6) % 12;
+    const oppCan = cells[oppIdx].cungCanIndex;
+    const oppTargets = tuHoaMap[oppCan];
+    const incoming = oppTargets
+      .map((starName, hIdx) => ({ starName, hoa: tuHoaShort[hIdx], targetIdx: findStarPalace(starName) }))
+      .filter((item) => item.targetIdx === idx)
+      .map((item) => `Tự Hóa ${item.hoa} Hướng Tâm (${item.starName}, từ đối cung ${cells[oppIdx].cung})`);
+    return {
+      palaceIndex: idx,
+      items: incoming,
+      summary: incoming.length > 0 ? incoming.join('; ') : 'Không có',
     };
   });
 
@@ -780,6 +796,51 @@ export function calculateTuVi(
     };
   });
 
+  // Ground truth: Âm Dương Thuận/Nghịch lý (so sánh Âm/Dương năm sinh với Âm/Dương Địa Chi cung Mệnh)
+  const isMenhPosYang = menhPos % 2 === 0; // Tí(0), Dần(2), Thìn(4), Ngọ(6), Thân(8), Tuất(10) = Dương
+  const amDuongLy =
+    isYearYang === isMenhPosYang
+      ? `Âm Dương Thuận Lý (Tuổi ${isYearYang ? 'Dương' : 'Âm'} cư cung ${ZODIACS[menhPos]} ${isMenhPosYang ? 'Dương' : 'Âm'})`
+      : `Âm Dương Nghịch Lý (Tuổi ${isYearYang ? 'Dương' : 'Âm'} cư cung ${ZODIACS[menhPos]} ${isMenhPosYang ? 'Dương' : 'Âm'})`;
+
+  // Ground truth: Quan hệ Ngũ Hành Bản Mệnh (Nạp Âm năm sinh) vs Cục
+  const nguHanhSinh: Record<string, string> = { Kim: 'Thủy', Thủy: 'Mộc', Mộc: 'Hỏa', Hỏa: 'Thổ', Thổ: 'Kim' };
+  const nguHanhKhac: Record<string, string> = { Kim: 'Mộc', Mộc: 'Thổ', Thổ: 'Thủy', Thủy: 'Hỏa', Hỏa: 'Kim' };
+  const menhHanh = yearNapAmData.hanh;
+  const cucHanh = menhNapAmData.hanh;
+  const menhCucRelation =
+    menhHanh === cucHanh
+      ? `Mệnh Cục tương hòa (cùng hành ${menhHanh} — bình hòa, tự chủ ổn định)`
+      : nguHanhSinh[cucHanh] === menhHanh
+        ? `Cục sinh Mệnh (${cucHanh} sinh ${menhHanh} — rất thuận, hoàn cảnh nâng đỡ)`
+        : nguHanhSinh[menhHanh] === cucHanh
+          ? `Mệnh sinh Cục (${menhHanh} sinh ${cucHanh} — hao tâm tổn lực nhưng dễ tạo thành quả)`
+          : nguHanhKhac[menhHanh] === cucHanh
+            ? `Mệnh khắc Cục (${menhHanh} khắc ${cucHanh} — vất vả, cần tự lực chế ngự hoàn cảnh)`
+            : `Cục khắc Mệnh (${cucHanh} khắc ${menhHanh} — nhiều thử thách, cần rèn luyện bản lĩnh)`;
+
+  // Ground truth: Tam hợp Vòng Thái Tuế tại Mệnh & Thân
+  const thaiTueGroups = [
+    'Thái Tuế – Quan Phù – Bạch Hổ',
+    'Thiếu Dương – Tử Phù – Phúc Đức',
+    'Tang Môn – Tuế Phá – Điếu Khách',
+    'Thiếu Âm – Long Đức – Trực Phù',
+  ];
+  const vongThaiTueMenh = thaiTueGroups[mod12(menhPos - yearChi) % 4];
+  const vongThaiTueThan = thaiTueGroups[mod12(thanPos - yearChi) % 4];
+
+  // Ground truth: Vị trí & trạng thái sáng tối của Thái Dương & Thái Âm (dùng đối chiếu Cha / Mẹ / Lục Thân)
+  const thaiDuongIdx = findStarPalace('Thái Dương');
+  const thaiAmIdx = findStarPalace('Thái Âm');
+  const nhatNguyetPositions = [
+    thaiDuongIdx !== -1
+      ? `Thái Dương ${getStarBrightness('Thái Dương', thaiDuongIdx)} tại Cung ${cells[thaiDuongIdx].cung} (${cells[thaiDuongIdx].canChi})`
+      : 'Thái Dương: Chưa xác định',
+    thaiAmIdx !== -1
+      ? `Thái Âm ${getStarBrightness('Thái Âm', thaiAmIdx)} tại Cung ${cells[thaiAmIdx].cung} (${cells[thaiAmIdx].canChi})`
+      : 'Thái Âm: Chưa xác định',
+  ].join(' | ');
+
   return {
     solarDate: `${birthSolarDay.toString().padStart(2, '0')}/${birthSolarMonth.toString().padStart(2, '0')}/${birthSolarYear}`,
     solarStr: `${birthSolarDay.toString().padStart(2, '0')}/${birthSolarMonth.toString().padStart(2, '0')}/${birthSolarYear}`,
@@ -804,6 +865,12 @@ export function calculateTuVi(
     laiNhanCungIndex,
     laiNhanCungInfo,
     phiHoaByPalace,
+    huongTamTuHoaByPalace,
+    amDuongLy,
+    menhCucRelation,
+    vongThaiTueMenh,
+    vongThaiTueThan,
+    nhatNguyetPositions,
     cuc: cuc.name,
     cucVal: cuc.val,
     banMenh,
@@ -843,19 +910,19 @@ function getChuThan(chi: number) {
 }
 
 export const STAR_BRIGHTNESS: Record<string, string[]> = {
-  // Ordered by index 0 (Tí) to 11 (Hợi) — chuẩn Tử Vi Đẩu Số Tân Biên & Toàn Thư
-  "Tử Vi": ["B", "M", "M", "B", "V", "V", "M", "M", "M", "B", "V", "V"],
-  "Thiên Cơ": ["M", "H", "Đ", "V", "V", "B", "M", "H", "Đ", "V", "V", "B"],
-  "Thái Dương": ["H", "H", "V", "M", "V", "V", "M", "Đ", "H", "H", "H", "H"],
-  "Vũ Khúc": ["V", "M", "V", "Đ", "M", "B", "V", "M", "V", "Đ", "M", "B"],
-  "Thiên Đồng": ["V", "H", "M", "Đ", "H", "Đ", "H", "H", "M", "H", "H", "M"],
-  "Liêm Trinh": ["V", "Đ", "M", "H", "V", "H", "V", "Đ", "M", "H", "V", "H"],
-  "Thiên Phủ": ["M", "M", "M", "B", "M", "Đ", "V", "M", "Đ", "B", "M", "Đ"],
-  "Thái Âm": ["M", "M", "H", "H", "H", "H", "H", "H", "Đ", "V", "M", "M"],
-  "Tham Lang": ["H", "M", "Đ", "H", "M", "H", "H", "M", "Đ", "H", "M", "H"],
-  "Cự Môn": ["V", "H", "M", "M", "H", "H", "V", "H", "Đ", "Đ", "H", "V"],
+  // Ordered by index 0 (Tí) to 11 (Hợi) — chuẩn Tử Vi Đẩu Số Tân Biên (Vân Đằng Thái Thứ Lang)
+  "Tử Vi": ["B", "Đ", "M", "B", "V", "M", "M", "Đ", "M", "B", "V", "B"],
+  "Thiên Cơ": ["Đ", "Đ", "H", "M", "M", "V", "Đ", "Đ", "V", "M", "M", "H"],
+  "Thái Dương": ["H", "Đ", "V", "V", "V", "M", "M", "Đ", "H", "H", "H", "H"],
+  "Vũ Khúc": ["V", "M", "V", "Đ", "M", "H", "V", "M", "V", "Đ", "M", "H"],
+  "Thiên Đồng": ["V", "H", "M", "Đ", "H", "Đ", "H", "H", "M", "H", "H", "Đ"],
+  "Liêm Trinh": ["V", "Đ", "V", "H", "M", "H", "V", "Đ", "V", "H", "M", "H"],
+  "Thiên Phủ": ["M", "B", "M", "B", "V", "Đ", "M", "Đ", "M", "B", "V", "Đ"],
+  "Thái Âm": ["V", "Đ", "H", "H", "H", "H", "H", "Đ", "V", "M", "M", "M"],
+  "Tham Lang": ["H", "M", "Đ", "H", "V", "H", "H", "M", "Đ", "H", "V", "H"],
+  "Cự Môn": ["V", "H", "V", "M", "H", "H", "V", "H", "Đ", "M", "H", "Đ"],
   "Thiên Tướng": ["V", "Đ", "M", "H", "V", "Đ", "V", "Đ", "M", "H", "V", "Đ"],
-  "Thiên Lương": ["M", "Đ", "M", "V", "V", "H", "M", "Đ", "M", "H", "V", "H"],
+  "Thiên Lương": ["V", "Đ", "V", "V", "M", "H", "M", "Đ", "V", "H", "M", "H"],
   "Thất Sát": ["M", "Đ", "M", "H", "H", "V", "M", "Đ", "M", "H", "H", "V"],
   "Phá Quân": ["M", "V", "H", "H", "Đ", "H", "M", "V", "H", "H", "Đ", "H"],
 
