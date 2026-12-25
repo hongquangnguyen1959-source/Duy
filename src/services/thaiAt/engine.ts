@@ -54,9 +54,9 @@ import {
   STEMS_10,
   THAI_AT_16_PALACES,
   THAI_AT_TO_16_PALACES,
-  THUY_KICH_CAN_NAM_MEANINGS,
   TRIGRAM_BITS,
   getPhiPhuPalace,
+  getThuyKichOmen,
 } from './constants';
 
 const CAN_MAP: Record<string, string> = {
@@ -694,12 +694,12 @@ export class ThaiAtEngine {
     const changedDef = this.findHexagramByBits(flippedBits);
 
     const timingMap: Record<number, string> = {
-      1: 'Đầu năm (Tháng 1–2 Âm lịch): Khởi phát nền tảng, tránh nóng vội hành động lớn.',
-      2: 'Đầu–Giữa năm (Tháng 3–4 Âm lịch): Trọng tâm gia đạo, nội bộ và cộng sự gần.',
-      3: 'Giữa năm (Tháng 5–6 Âm lịch): Ngã rẽ chuyển giao nội ngoại, dễ biến động vị trí.',
-      4: 'Giữa–Cuối năm (Tháng 7–8 Âm lịch): Giao dịch đối ngoại, cơ hội tiếp cận quý nhân.',
-      5: 'Trọng tâm năm (Tháng 9–10 Âm lịch): Hào Quân vị chủ quyết định thành bại lớn nhất năm.',
-      6: 'Cuối năm (Tháng 11–12 Âm lịch): Kết thúc chu kỳ, thu hoạch thành quả hoặc chuyển hướng.',
+      1: 'Đầu năm (Tháng 1–2 Âm lịch): Khởi phát nền tảng, tránh nóng vội hành động lớn (quy ước tham khảo hiện đại — sách cổ không chia cứng theo tháng).',
+      2: 'Đầu–Giữa năm (Tháng 3–4 Âm lịch): Trọng tâm gia đạo, nội bộ và cộng sự gần (quy ước tham khảo hiện đại — sách cổ không chia cứng theo tháng).',
+      3: 'Giữa năm (Tháng 5–6 Âm lịch): Ngã rẽ chuyển giao nội ngoại, dễ biến động vị trí (quy ước tham khảo hiện đại — sách cổ không chia cứng theo tháng).',
+      4: 'Giữa–Cuối năm (Tháng 7–8 Âm lịch): Giao dịch đối ngoại, cơ hội tiếp cận quý nhân (quy ước tham khảo hiện đại — sách cổ không chia cứng theo tháng).',
+      5: 'Trọng tâm năm (Tháng 9–10 Âm lịch): Hào Quân vị chủ quyết định thành bại lớn nhất năm (quy ước tham khảo hiện đại — sách cổ không chia cứng theo tháng).',
+      6: 'Cuối năm (Tháng 11–12 Âm lịch): Kết thúc chu kỳ, thu hoạch thành quả hoặc chuyển hướng (quy ước tham khảo hiện đại — sách cổ không chia cứng theo tháng).',
     };
 
     // Chuẩn sách trang 234: Dương vị (1,3,5) ứng hào Dương; Âm vị (2,4,6) ứng hào Âm mới là Đắc Vị / Đắc Chính
@@ -992,8 +992,12 @@ export class ThaiAtEngine {
         }
       } else if (this.getOppositePalace(pos) === thaiAtCung) {
         theThuc.push(`Đối / Cách (${label}): ${label} đối diện trực xung Thái Ất (cách 8 cung), chủ đối đầu và bước ngoặt mạnh.`);
-      } else if (this.movePalace(pos, 1, true) === thaiAtCung || this.movePalace(pos, 1, false) === thaiAtCung) {
-        theThuc.push(`Bách / Ép (${label}): ${label} áp sát kề bên Thái Ất, chủ áp lực gấp gáp buộc phải ứng phó.`);
+      } else if (this.movePalace(pos, 1, true) === thaiAtCung) {
+        // Đứng ngay sau Thái Ất 1 cung theo chiều thuận (chuẩn sách tr.125 & 248) -> Nội Bách
+        theThuc.push(`Nội Bách (${label}): ${label} áp sát ngay sau Thái Ất 1 cung, chủ áp lực hoặc biến cố âm thầm từ nội bộ, hậu phương, gia đình hoặc cộng sự gần.`);
+      } else if (this.movePalace(pos, 1, false) === thaiAtCung) {
+        // Đứng ngay trước Thái Ất 1 cung theo chiều thuận (chuẩn sách tr.125 & 248) -> Ngoại Bách
+        theThuc.push(`Ngoại Bách (${label}): ${label} áp sát ngay trước Thái Ất 1 cung, chủ áp lực hoặc biến động từ bên ngoài/ngoại cảnh đánh vào.`);
       }
     };
 
@@ -1022,7 +1026,14 @@ export class ThaiAtEngine {
     checkGeneral('Tham Khách', thamKhachCung);
 
     if (vanXuongCung === khachMucCung) {
-      theThuc.push('Nhị Mục Đồng Cung (Đấu / Cách): Văn Xương hội Thủy Kích, Chủ Khách giao tranh trực diện tại một điểm.');
+      const bietSo = PALACE_TO_BIET_SO[vanXuongCung];
+      let verdict = 'đóng tại Gián thần — cần xét thêm góc thông thần và khí vượng tướng để phân Chủ/Khách thắng bại';
+      if ([1, 8, 3, 7].includes(bietSo)) {
+        verdict = `tại cung ${bietSo} — theo nguyên tác tr.248: Chủ thắng Khách bại`;
+      } else if ([4, 9, 2, 6].includes(bietSo)) {
+        verdict = `tại cung ${bietSo} — theo nguyên tác tr.248: Khách thắng Chủ bại`;
+      }
+      theThuc.push(`Nhị Mục Đồng Cung (Đấu / Hại Mục): Văn Xương hội Thủy Kích, Chủ Khách giao tranh trực diện (${verdict}).`);
     }
 
     const leftOfThaiAt = this.movePalace(thaiAtCung, 1, false);
@@ -1096,9 +1107,26 @@ export class ThaiAtEngine {
       }
     }
 
-    const tuQuachCoDo = blockedCount >= 3 || (blockedCount >= 2 && !toanAnalysis.chuHoa);
-    if (tuQuachCoDo) {
-      theThuc.push('Tứ Quách Cố Đổ: Nhiều tướng bị Tù/Chặn hoặc gặp Hung Môn — cấm mạo hiểm xuất kích, phải giữ vững nền tảng hiện có.');
+    // Chuẩn nguyên tác tr.125-126: Văn Xương/Thủy Kích Tù ở Thái Ất kèm Tướng chặn nhau, hoặc hội đủ Yểm–Bách–Tính–Cách
+    const generals = [daiChuCung, thamChuCung, daiKhachCung, thamKhachCung];
+    const generalsBlockEachOther = new Set(generals).size < generals.length;
+    const hasEm = [vanXuongCung, khachMucCung, keDinhCung, ...generals].includes(thaiAtCung);
+    const hasBach = [vanXuongCung, khachMucCung, keDinhCung].some(
+      (p) => this.movePalace(p, 1, true) === thaiAtCung || this.movePalace(p, 1, false) === thaiAtCung,
+    );
+    const hasCach = [vanXuongCung, khachMucCung, keDinhCung].some((p) => this.getOppositePalace(p) === thaiAtCung);
+    const hasTinh = blockedCount > 0 || generalsBlockEachOther;
+    const exactTuQuach =
+      (vanXuongCung === thaiAtCung && generalsBlockEachOther) ||
+      (khachMucCung === thaiAtCung && generalsBlockEachOther) ||
+      (hasEm && hasBach && hasTinh && hasCach);
+    const refTuQuach =
+      blockedCount >= 4 || (blockedCount >= 3 && !toanAnalysis.chuHoa && !toanAnalysis.khachHoa);
+    const tuQuachCoDo = exactTuQuach || refTuQuach;
+    if (exactTuQuach) {
+      theThuc.push('Tứ Quách Cố Đổ (đúng nguyên tác tr.125): Hội thế Yểm/Tù kèm Tướng chặn nhau hoặc đủ 4 thế Yểm–Bách–Tính–Cách — nên cố thủ, giữ vững nền tảng hiện có, tránh mạo hiểm xuất kích.');
+    } else if (refTuQuach) {
+      theThuc.push('Tứ Quách Cố Đổ (cảnh báo tổng hợp tham khảo): Nhiều tướng bị Tù/Chặn hoặc gặp Hung Môn kèm Toán bất hòa — nên thận trọng, ưu tiên giữ vững nền tảng hiện có.');
     }
 
     if (cuaDuTuongPhat.length === 0) {
@@ -1435,7 +1463,7 @@ export class ThaiAtEngine {
     const nguVanLucKhiNam = this.calcNguVanLucKhi(yearCan, yearChi, thaiAtNamCung);
     const vanHealth = NGU_VAN_HEALTH_BY_CAN[yearCan];
     const healthOrganRisk = vanHealth ? `${vanHealth.organRisk} (${vanHealth.advice})` : '';
-    const thuyKichYearOmen = THUY_KICH_CAN_NAM_MEANINGS[yearCan] || '';
+    const thuyKichYearOmen = getThuyKichOmen(yearCan, thuyKichNamCung);
 
     // So sánh xung / hợp Can Chi năm với Trụ Năm & Trụ Ngày
     const isLucXung = (c1: string, c2: string) => {
