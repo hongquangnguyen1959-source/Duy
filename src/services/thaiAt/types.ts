@@ -87,28 +87,49 @@ export interface ThaiAtKyBienPeriod {
   changedMeaning: string;
 }
 
+export type ThaiAtDomainKey =
+  | 'Sự nghiệp & Công danh'
+  | 'Tài lộc & Đầu tư'
+  | 'Hôn nhân & Gia đạo'
+  | 'Sức khỏe & Tai ách'
+  | 'Điền trạch & Di chuyển'
+  | 'Pháp lý & Thị phi';
+
+export interface ThaiAtDomainAssessment {
+  domain: ThaiAtDomainKey;
+  direction: 'Thuận lợi' | 'Bất lợi' | 'Hai mặt';
+  layersHit: number;
+  totalLayers: number;
+  probabilityPct: number; // Tỷ lệ hội tụ nội tại (15..92%, không phải xác suất thống kê y khoa)
+  confidence: 'Rất cao' | 'Cao' | 'Trung bình' | 'Thấp';
+  primaryScenario: string;
+  evidence: string[];
+  discriminant: string;
+  netPolarity: number;
+}
+
 export interface ThaiAtMonthlyForecast {
   month: number; // 1..12 Âm lịch
   monthCanChi: string;
   cucThang: number;
   nguyenThang: number;
   thaiAtThangCung: string;
+  thaiAtThangCungPhu?: string;
   hexagram: ThaiAtHexagramInfo;
   movingLine: ThaiAtMovingLineInfo;
   batMonThang: string;
+  score?: number;
+  birthRelation?: string;
+  yearRelation?: string;
+  focusDomain?: ThaiAtDomainKey;
+  rankTag?: 'Top thuận' | 'Top rủi ro' | 'Bình thường';
   actionAdvice: string;
   luckTag: 'Đại Cát' | 'Thuận Lợi' | 'Bình Hòa' | 'Cẩn Trọng' | 'Bất Lợi';
   summary: string;
 }
 
 export interface ThaiAtAnnualEventSignal {
-  category:
-    | 'Sự nghiệp & Công danh'
-    | 'Tài lộc & Đầu tư'
-    | 'Hôn nhân & Gia đạo'
-    | 'Sức khỏe & Tai ách'
-    | 'Điền trạch & Di chuyển'
-    | 'Pháp lý & Thị phi';
+  category: ThaiAtDomainKey;
   severity: 'Đại Cát' | 'Cát' | 'Trung Bình' | 'Cảnh Báo' | 'Đại Hung';
   title: string;
   cause: string;
@@ -133,12 +154,18 @@ export interface ThaiAtAnnualPrediction {
   chuToanNam: number;
   khachToanNam: number;
   dinhToanNam: number;
+  chuNature?: string;
+  khachNature?: string;
+  toanWinnerSummary?: string;
+  tamTaiWarnings?: string[];
   nguAmToanChu: string;
   nguAmMeaning: string;
   theThucNam: string[];
   tuQuachCoDoNam: boolean;
   batMonTrucSuNam: string;
   batMonAtThaiAtCung: string;
+  natalThaiAtRelation?: string;
+  pillarRelations?: string[];
   daiHanPalaceId: string;
   daiHanCungPhu: string;
   tieuVanPalaceId: string;
@@ -165,6 +192,9 @@ export interface ThaiAtAnnualPrediction {
   healthOrganRisk: string;
   thuyKichYearOmen: string;
   convergedSignals: ThaiAtAnnualEventSignal[];
+  domainRankings?: ThaiAtDomainAssessment[];
+  topScenarioSummary?: string;
+  convergenceScore?: number;
   yearRating: 'Đại Vượng' | 'Hanh Thông' | 'Bình Hòa' | 'Biến Động' | 'Hung Hiểm';
   keySummary: string;
   peakMonths: number[];
@@ -181,10 +211,16 @@ export interface ThaiAtLifetimeMilestone {
     | 'Đại Hạn Sức Khỏe & Tai Ách'
     | 'Biến Động Tài Chính & Pháp Lý'
     | 'Dịch Chuyển & Điền Sản';
+  subtype?: string;
   headline: string;
   triggers: string[];
   concreteOutcome: string;
   score: number;
+  layersHit?: number;
+  totalLayers?: number;
+  probabilityPct?: number;
+  confidence?: 'Rất cao' | 'Cao' | 'Trung bình' | 'Thấp';
+  keyMonths?: number[];
 }
 
 export interface ThaiAtToanAnalysis {
