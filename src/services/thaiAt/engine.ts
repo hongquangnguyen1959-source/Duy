@@ -322,9 +322,10 @@ export class ThaiAtEngine {
    * An Thủy Kích (Khách Mục) - trang 72-73
    * Đếm từ Thần Kể thuận tới Văn Xương được bao nhiêu cung, từ Cấn (Dương) / Khôn (Âm) đếm thuận bấy nhiêu cung
    */
-  static anThuyKich(thanKeCung: string, vanXuongCung: string, isYang: boolean): string {
+  static anThuyKich(thanKeCung: string, vanXuongCung: string, _isYang: boolean): string {
     const stepsInclusive = this.getClockwiseSteps16(thanKeCung, vanXuongCung) + 1;
-    const baseCung = isYang ? 't3' : 't11'; // Cấn (Dương) / Khôn (Âm)
+    // Chuẩn Thái Ất Thần Kinh trang 72-73: cả Khối Dương lẫn Khối Âm đều khởi từ Cấn (t3)
+    const baseCung = 't3';
     return this.movePalace(baseCung, stepsInclusive - 1, true);
   }
 
@@ -350,9 +351,12 @@ export class ThaiAtEngine {
 
     let sum = 0;
     let idx = startIdx;
+    let isStart = true;
     while (idx !== taIdx) {
       const pId = PALACES_RING_CLOCKWISE[idx];
-      sum += PALACE_TO_BIET_SO[pId] || 0;
+      // Trang 73-74: Nếu cung xuất phát là gián thần thì tính 1 toán; các cung gián khác giữa đường tính 0
+      sum += PALACE_TO_BIET_SO[pId] ?? (isStart ? 1 : 0);
+      isStart = false;
       idx = (idx + 1) % 16;
     }
     return sum > 0 ? sum : 1;
@@ -410,8 +414,12 @@ export class ThaiAtEngine {
       baseNature = 'Thuần Dương';
       tamTai.push(`Toán ${toan} Thuần Dương (Trùng Dương): khí cương mạnh, nên lấy nhu hòa chế ngự.`);
     } else if (tens % 2 === 0 && units % 2 === 0) {
-      baseNature = 'Dương Tạp';
-      isHoa = true;
+      baseNature = 'Trùng Âm (Tạp Âm)';
+      isHoa = false;
+      tamTai.push(`Toán ${toan} Trùng Âm (Tạp Âm - Bất Hòa): khí âm thiên lệch, dễ trì trệ hoặc biến động ngầm.`);
+    } else if (units === 5) {
+      baseNature = 'Hòa Trung (Chứa số 5)';
+      isHoa = false;
     } else {
       baseNature = 'Âm Dương Hòa';
       isHoa = true;
@@ -510,14 +518,16 @@ export class ThaiAtEngine {
    * An Thần Cơ (3 ngày/1 cung, khởi Ngọ đi thuận), Dân Cơ (1 ngày/1 cung, khởi Tuất đi thuận),
    * Quân Cơ (30 ngày/1 cung, khởi Ngọ đi thuận), Ngũ Phúc, Đại Du, Tiểu Du
    */
-  static anDuTinhVaCo(ky: number, tichTrungCo: number) {
+  static anDuTinhVaCo(ky: number, tichTrungCo: number, useTrungCoForCoTinh: boolean = false) {
     const ringChiFromNgo = ['t9', 't10', 't12', 't13', 't14', 't16', 't1', 't2', 't4', 't5', 't6', 't8'];
     const ringChiFromTuat = ['t14', 't16', 't1', 't2', 't4', 't5', 't6', 't8', 't9', 't10', 't12', 't13'];
 
-    const rem36 = ((ky - 1) % 36 + 36) % 36;
+    // Chuẩn sách trang 76-78: Tuế Kể (năm) dùng tichTrungCo; Nhân Mệnh (trang 244) dùng nhatKeKyDu
+    const baseCo = useTrungCoForCoTinh ? tichTrungCo : ky;
+    const rem36 = ((baseCo - 1) % 36 + 36) % 36;
     const thanCoCung = ringChiFromNgo[Math.floor(rem36 / 3)];
-    const danCoCung = ringChiFromTuat[((ky - 1) % 12 + 12) % 12];
-    const quanCoCung = ringChiFromNgo[Math.floor((((ky - 1) % 360 + 360) % 360) / 30)];
+    const danCoCung = ringChiFromTuat[((baseCo - 1) % 12 + 12) % 12];
+    const quanCoCung = ringChiFromNgo[Math.floor((((baseCo - 1) % 360 + 360) % 360) / 30)];
 
     // Ngũ Phúc (Trang 75-76, chu kỳ 225, 45/cung): 1 Kiền ('t15') -> 2 Cấn ('t3') -> 3 Tốn ('t7') -> 4 Khôn ('t11') -> 5 Giữa ('trung')
     const nguPhucSeq = ['t15', 't3', 't7', 't11', 'trung'];
@@ -529,8 +539,8 @@ export class ThaiAtEngine {
     const rem288 = ((tichTrungCo - 1) % 288 + 288) % 288;
     const daiDuCung = chinhRing[Math.floor(rem288 / 36)];
 
-    // Tiểu Du (chu kỳ 24, 3/cung qua 8 chính cung từ Tốn thuận)
-    const tieuDuRing = ['t7', 't9', 't11', 't13', 't15', 't1', 't3', 't5'];
+    // Tiểu Du (Trang 101 & 240, chu kỳ 24, 3/cung qua 8 cung chính theo Biệt số 1,2,3,4,6,7,8,9 khởi Càn)
+    const tieuDuRing = ['t15', 't9', 't3', 't5', 't13', 't11', 't1', 't7'];
     const rem24 = ((ky - 1) % 24 + 24) % 24;
     const tieuDuCung = tieuDuRing[Math.floor(rem24 / 3)];
 
@@ -561,16 +571,33 @@ export class ThaiAtEngine {
 
   /**
    * An Cửu Tinh Trực Phù (Phép Tôn - trang 81-85)
+   * Đặt sao Trực Phù (theo chu kỳ 90, mỗi sao 10) vào cung Lục Nghi của Can (nếu Can là Giáp thì tra tuần Giáp), rồi xoay tiếp 8 sao còn lại.
    */
-  static calcCuuTinhTrucPhu(nhatKeKyDu: number, dayCan: string): { star: string; palaceId: string; lucNghi: string }[] {
-    const shift = Math.floor((((nhatKeKyDu - 1) % 90 + 90) % 90) / 10); // 0..8
-    const canOffset = Math.max(0, STEMS_10.indexOf(dayCan));
-    return CUU_TINH_TRUC_PHU.map((item, idx) => {
-      const targetIdx = (idx + shift + canOffset) % CUU_TINH_TRUC_PHU.length;
+  static calcCuuTinhTrucPhu(
+    ky: number,
+    dayCan: string,
+    dayGanZhi?: string,
+  ): { star: string; palaceId: string; lucNghi: string }[] {
+    const giapTuanMap: Record<string, string> = {
+      'Giáp Tý': 'Mậu',
+      'Giáp Tuất': 'Kỷ',
+      'Giáp Thân': 'Canh',
+      'Giáp Ngọ': 'Tân',
+      'Giáp Thìn': 'Nhâm',
+      'Giáp Dần': 'Quý',
+    };
+    const resolvedStem = dayCan === 'Giáp' && dayGanZhi ? (giapTuanMap[dayGanZhi] || 'Mậu') : (dayCan === 'Giáp' ? 'Mậu' : dayCan);
+    const trucPhuIdx = Math.floor((((ky - 1) % 90 + 90) % 90) / 10); // 0..8
+    const foundAnchor = CUU_TINH_TRUC_PHU.findIndex((item) => item.lucNghi === resolvedStem);
+    const anchorIdx = foundAnchor >= 0 ? foundAnchor : 0;
+
+    return Array.from({ length: CUU_TINH_TRUC_PHU.length }, (_, offset) => {
+      const starItem = CUU_TINH_TRUC_PHU[(trucPhuIdx + offset) % CUU_TINH_TRUC_PHU.length];
+      const palaceItem = CUU_TINH_TRUC_PHU[(anchorIdx + offset) % CUU_TINH_TRUC_PHU.length];
       return {
-        star: item.star,
-        palaceId: CUU_TINH_TRUC_PHU[targetIdx].palaceId,
-        lucNghi: item.lucNghi,
+        star: starItem.star,
+        palaceId: palaceItem.palaceId,
+        lucNghi: starItem.lucNghi,
       };
     });
   }
@@ -675,11 +702,10 @@ export class ThaiAtEngine {
       6: 'Cuối năm (Tháng 11–12 Âm lịch): Kết thúc chu kỳ, thu hoạch thành quả hoặc chuyển hướng.',
     };
 
+    // Chuẩn sách trang 234: Dương vị (1,3,5) ứng hào Dương; Âm vị (2,4,6) ứng hào Âm mới là Đắc Vị / Đắc Chính
     const isCorrectPosition =
       (lineNumber % 2 === 1 && bitVal === 1) ||
-      (lineNumber % 2 === 0 && bitVal === 0) ||
-      lineNumber === 2 ||
-      lineNumber === 5;
+      (lineNumber % 2 === 0 && bitVal === 0);
 
     return {
       lineNumber,
@@ -696,21 +722,20 @@ export class ThaiAtEngine {
 
   /**
    * 6 Kỳ Biến Quẻ (và chu kỳ kế tiếp tới 90+ tuổi) của Quẻ Dựng Nghiệp (trang 235-236)
-   * Mỗi hào Dương quản 9 năm, mỗi hào Âm quản 6 năm
+   * Mỗi hào Dương quản 9 năm, mỗi hào Âm quản 6 năm; sang hết 6 hào thì đổi sang quẻ biến (thuần Âm đi xuống từ Hào 6, thuần Dương đi lên từ Hào 1)
    */
   static calcSixKyBienQue(queDungNghiep: ThaiAtHexagramInfo, ngayChiuKhi: string): ThaiAtKyBienPeriod[] {
     const ngayChiuKhiChi = ngayChiuKhi.split(' ')[1] || 'Tý';
     const startMove = this.calcMovingLineAndChangedHexagram(queDungNghiep.number, ngayChiuKhiChi);
-    const isYangStep = ['Tý', 'Dần', 'Thìn', 'Ngọ', 'Thân', 'Tuất'].includes(ngayChiuKhiChi);
+    let goingUp = ['Tý', 'Dần', 'Thìn', 'Ngọ', 'Thân', 'Tuất'].includes(ngayChiuKhiChi);
+    let lineCursor = startMove.lineNumber;
 
     const periods: ThaiAtKyBienPeriod[] = [];
     let currentBits = this.getHexagramBits(queDungNghiep.number);
     let ageCursor = 1;
 
     for (let k = 0; k < 12; k++) {
-      const lineNumber = isYangStep
-        ? ((startMove.lineNumber - 1 + k) % 6) + 1
-        : (((startMove.lineNumber - 1 - k) % 6) + 6) % 6 + 1;
+      const lineNumber = lineCursor;
       const bitVal = currentBits[lineNumber - 1];
       const yearsPerLine = bitVal === 1 ? 9 : 6;
       const hexBefore = this.findHexagramByBits(currentBits);
@@ -748,6 +773,25 @@ export class ThaiAtEngine {
 
       currentBits = nextBits;
       if (ageCursor > 92) break;
+
+      if ((k + 1) % 6 === 0) {
+        const allZero = currentBits.every((b) => b === 0);
+        const allOne = currentBits.every((b) => b === 1);
+        if (allZero) {
+          goingUp = false;
+          lineCursor = 6;
+        } else if (allOne) {
+          goingUp = true;
+          lineCursor = 1;
+        } else {
+          goingUp = !goingUp;
+          lineCursor = goingUp ? 1 : 6;
+        }
+      } else {
+        lineCursor = goingUp
+          ? (lineCursor % 6) + 1
+          : ((lineCursor - 2 + 6) % 6) + 1;
+      }
     }
 
     return periods;
@@ -897,14 +941,11 @@ export class ThaiAtEngine {
     let currentAge = start.startAge;
     periods.push({ age: currentAge, chi: start.startChi, palaceId: startPalace });
 
-    // Bước đầu sang cung kế tiếp (+10 tuổi hoặc từ mốc tuổi khởi sang hàng chục tiếp theo)
-    let firstJump = 10 - (currentAge % 10) + currentAge;
-    if (firstJump === currentAge) firstJump += 10;
-    // Theo ví dụ trang 218-219 & 244: mốc đầu là startAge (1..5), cung kế tiếp là mốc +10 (hoặc bước 10 năm)
+    // Theo ví dụ trang 218-219 & 244: mốc đầu là startAge (1..5), các cung kế tiếp cộng bước 10 năm
     for (let k = 1; k <= 8; k++) {
       const pId = this.moveChiPalace(startPalace, k, isClockwise);
       periods.push({
-        age: k === 1 ? start.startAge + 10 : start.startAge + k * 10,
+        age: start.startAge + k * 10,
         chi: PALACE_TO_CHI[pId] || '',
         palaceId: pId,
       });
@@ -993,15 +1034,21 @@ export class ThaiAtEngine {
       theThuc.push('Cắp / Hiệp (Thiên Địa Hiệp): Văn Xương và Thủy Kích kẹp hai bên Thái Ất.');
     }
 
-    // Dẫn Cắp / Nắm Dẫn / Dẫn Cách theo Bát Môn tại cung Thái Ất (trang 120-125)
+    // Dẫn Cắp / Nắm Dẫn (Chấp Đề) / Dẫn Cách (Đề Cách) theo chuẩn sách trang 125
     const monAtThaiAt = batMonMap?.[thaiAtCung];
-    if (monAtThaiAt) {
-      if (['Khai', 'Hưu', 'Sinh'].includes(monAtThaiAt)) {
-        theThuc.push(`Chấp Đề (Nắm Dẫn - Cửa ${monAtThaiAt}): Thái Ất hợp Tam Cát Môn, mưu sự đắc thời, quý nhân mở lối.`);
-      } else if (['Đỗ', 'Tử', 'Thương', 'Kinh'].includes(monAtThaiAt)) {
-        blockedCount++;
-        theThuc.push(`Đề Cách (Bế Cửa - Cửa ${monAtThaiAt}): Thái Ất gặp Hung Môn tại bản cung, dễ trở ngại thủ tục hoặc hao tổn.`);
-      }
+    const oppMonAtThaiAt = batMonMap?.[this.getOppositePalace(thaiAtCung)];
+    if (monAtThaiAt && ['Khai', 'Sinh'].includes(monAtThaiAt)) {
+      theThuc.push(`Chấp Đề (Nắm Dẫn - Cửa ${monAtThaiAt}): Thái Ất hợp cửa ${monAtThaiAt}, mưu sự đắc thời, quý nhân mở lối.`);
+    } else if (monAtThaiAt === 'Hưu') {
+      theThuc.push(`Hợp Cát Môn (Cửa Hưu): Thái Ất gặp cửa Hưu, thích hợp dưỡng sức, tích lực và chờ thời cơ.`);
+    }
+    if (oppMonAtThaiAt && ['Khai', 'Sinh'].includes(oppMonAtThaiAt)) {
+      blockedCount++;
+      theThuc.push(`Đề Cách (Dẫn Cách - đối xung cửa ${oppMonAtThaiAt}): Thái Ất đối xung cửa ${oppMonAtThaiAt}, dễ trở ngại thủ tục hoặc nghẽn thế.`);
+    }
+    if (monAtThaiAt && ['Đỗ', 'Tử', 'Thương', 'Kinh'].includes(monAtThaiAt)) {
+      blockedCount++;
+      theThuc.push(`Bế Cửa (Hung Môn - Cửa ${monAtThaiAt}): Thái Ất gặp Hung Môn tại bản cung, dễ hao tổn hoặc đình trệ.`);
     }
 
     if (this.isCornerConnected(duStars.nguPhucCung, thaiAtCung)) {
@@ -1083,19 +1130,19 @@ export class ThaiAtEngine {
       'Quý': { trungVan: 'Mậu Quý hóa Hỏa', thaiThieu: 'Thiếu Chủy', element: 'Hỏa', vanStatus: 'Bất Cập' },
     };
 
-    const lucKhiMap: Record<string, { tuThien: string; taiTuyen: string; khiEl: string }> = {
-      'Tý': { tuThien: 'Thiếu Âm Quân Hỏa', taiTuyen: 'Dương Minh Táo Kim', khiEl: 'Hỏa' },
-      'Ngọ': { tuThien: 'Thiếu Âm Quân Hỏa', taiTuyen: 'Dương Minh Táo Kim', khiEl: 'Hỏa' },
-      'Sửu': { tuThien: 'Thái Âm Thấp Thổ', taiTuyen: 'Thái Dương Hàn Thủy', khiEl: 'Thổ' },
-      'Mùi': { tuThien: 'Thái Âm Thấp Thổ', taiTuyen: 'Thái Dương Hàn Thủy', khiEl: 'Thổ' },
-      'Dần': { tuThien: 'Thiếu Dương Tướng Hỏa', taiTuyen: 'Quyết Âm Phong Mộc', khiEl: 'Hỏa' },
-      'Thân': { tuThien: 'Thiếu Dương Tướng Hỏa', taiTuyen: 'Quyết Âm Phong Mộc', khiEl: 'Hỏa' },
-      'Mão': { tuThien: 'Dương Minh Táo Kim', taiTuyen: 'Thiếu Âm Quân Hỏa', khiEl: 'Kim' },
-      'Dậu': { tuThien: 'Dương Minh Táo Kim', taiTuyen: 'Thiếu Âm Quân Hỏa', khiEl: 'Kim' },
-      'Thìn': { tuThien: 'Thái Dương Hàn Thủy', taiTuyen: 'Thái Âm Thấp Thổ', khiEl: 'Thủy' },
-      'Tuất': { tuThien: 'Thái Dương Hàn Thủy', taiTuyen: 'Thái Âm Thấp Thổ', khiEl: 'Thủy' },
-      'Tỵ': { tuThien: 'Quyết Âm Phong Mộc', taiTuyen: 'Thiếu Dương Tướng Hỏa', khiEl: 'Mộc' },
-      'Hợi': { tuThien: 'Quyết Âm Phong Mộc', taiTuyen: 'Thiếu Dương Tướng Hỏa', khiEl: 'Mộc' },
+    const lucKhiMap: Record<string, { tuThien: string; taiTuyen: string; khiEl: string; taiTuyenEl: string }> = {
+      'Tý': { tuThien: 'Thiếu Âm Quân Hỏa', taiTuyen: 'Dương Minh Táo Kim', khiEl: 'Hỏa', taiTuyenEl: 'Kim' },
+      'Ngọ': { tuThien: 'Thiếu Âm Quân Hỏa', taiTuyen: 'Dương Minh Táo Kim', khiEl: 'Hỏa', taiTuyenEl: 'Kim' },
+      'Sửu': { tuThien: 'Thái Âm Thấp Thổ', taiTuyen: 'Thái Dương Hàn Thủy', khiEl: 'Thổ', taiTuyenEl: 'Thủy' },
+      'Mùi': { tuThien: 'Thái Âm Thấp Thổ', taiTuyen: 'Thái Dương Hàn Thủy', khiEl: 'Thổ', taiTuyenEl: 'Thủy' },
+      'Dần': { tuThien: 'Thiếu Dương Tướng Hỏa', taiTuyen: 'Quyết Âm Phong Mộc', khiEl: 'Hỏa', taiTuyenEl: 'Mộc' },
+      'Thân': { tuThien: 'Thiếu Dương Tướng Hỏa', taiTuyen: 'Quyết Âm Phong Mộc', khiEl: 'Hỏa', taiTuyenEl: 'Mộc' },
+      'Mão': { tuThien: 'Dương Minh Táo Kim', taiTuyen: 'Thiếu Âm Quân Hỏa', khiEl: 'Kim', taiTuyenEl: 'Hỏa' },
+      'Dậu': { tuThien: 'Dương Minh Táo Kim', taiTuyen: 'Thiếu Âm Quân Hỏa', khiEl: 'Kim', taiTuyenEl: 'Hỏa' },
+      'Thìn': { tuThien: 'Thái Dương Hàn Thủy', taiTuyen: 'Thái Âm Thấp Thổ', khiEl: 'Thủy', taiTuyenEl: 'Thổ' },
+      'Tuất': { tuThien: 'Thái Dương Hàn Thủy', taiTuyen: 'Thái Âm Thấp Thổ', khiEl: 'Thủy', taiTuyenEl: 'Thổ' },
+      'Tỵ': { tuThien: 'Quyết Âm Phong Mộc', taiTuyen: 'Thiếu Dương Tướng Hỏa', khiEl: 'Mộc', taiTuyenEl: 'Hỏa' },
+      'Hợi': { tuThien: 'Quyết Âm Phong Mộc', taiTuyen: 'Thiếu Dương Tướng Hỏa', khiEl: 'Mộc', taiTuyenEl: 'Hỏa' },
     };
 
     const van = trungVanMap[yearCan] || trungVanMap['Giáp'];
@@ -1114,17 +1161,38 @@ export class ThaiAtEngine {
       vanKhiRelation = 'Bất Hòa (Vận khắc Khí)';
     }
 
-    const chiEl = CHI_ELEMENTS[yearChi] || 'Thổ';
+    // Chuẩn sách trang 178-180 & Hoàng Đế Nội Kinh:
+    // - Thiên Phù (12 năm): Vận đồng Tư Thiên
+    // - Tuế Hội (8 năm chính vị): Đinh Mão, Mậu Ngọ, Giáp Thìn, Giáp Tuất, Kỷ Sửu, Kỷ Mùi, Ất Dậu, Bính Tý
+    // - Thái Ất Thiên Phù (4 năm): giao của Thiên Phù & Tuế Hội (Kỷ Sửu, Kỷ Mùi, Mậu Ngọ, Ất Dậu)
+    // - Đồng Thiên Phù (6 năm): Dương vận (Thái Quá) đồng Tại Tuyền (Giáp Thìn/Tuất, Nhâm Dần/Thân, Canh Tý/Ngọ)
+    // - Đồng Tuế Hội (6 năm): Âm vận (Bất Cập) đồng Tại Tuyền (Quý Tỵ/Hợi/Mão/Dậu, Tân Sửu/Mùi)
+    const yearGZ = `${yearCan} ${yearChi}`;
+    const TUE_HOI_YEARS = new Set([
+      'Đinh Mão', 'Mậu Ngọ', 'Giáp Thìn', 'Giáp Tuất',
+      'Kỷ Sửu', 'Kỷ Mùi', 'Ất Dậu', 'Bính Tý',
+    ]);
     const isThienPhu = van.element === khi.khiEl;
-    const isTueHoi = van.element === chiEl;
-    let thienPhuType: string | undefined;
-    if (isThienPhu && isTueHoi) thienPhuType = 'Thái Ất Thiên Phù';
-    else if (isThienPhu) thienPhuType = van.vanStatus === 'Thái Quá' ? 'Thiên Phù' : 'Đồng Thiên Phù';
-    else if (isTueHoi) thienPhuType = van.vanStatus === 'Thái Quá' ? 'Tuế Hội' : 'Đồng Tuế Hội';
-    else if (DUONG_CUNG_NUMS.includes(PALACE_TO_BIET_SO[thaiAtCung] || 0) && van.vanStatus === 'Thái Quá') {
-      thienPhuType = 'Dương Vượng Tọa Dương Cung';
-    } else if (AM_CUNG_NUMS.includes(PALACE_TO_BIET_SO[thaiAtCung] || 0) && van.vanStatus === 'Bất Cập') {
-      thienPhuType = 'Âm Tĩnh Tọa Âm Cung';
+    const isTueHoi = TUE_HOI_YEARS.has(yearGZ);
+    const isDongThienPhu = van.vanStatus === 'Thái Quá' && van.element === khi.taiTuyenEl;
+    const isDongTueHoi = van.vanStatus === 'Bất Cập' && van.element === khi.taiTuyenEl;
+    const specialTags: string[] = [];
+    if (isThienPhu && isTueHoi) {
+      specialTags.push('Thái Ất Thiên Phù');
+    } else {
+      if (isThienPhu) specialTags.push('Thiên Phù');
+      if (isTueHoi) specialTags.push('Tuế Hội');
+    }
+    if (isDongThienPhu) specialTags.push('Đồng Thiên Phù');
+    if (isDongTueHoi) specialTags.push('Đồng Tuế Hội');
+
+    let thienPhuType: string | undefined = specialTags.length > 0 ? specialTags.join(' / ') : undefined;
+    if (!thienPhuType) {
+      if (DUONG_CUNG_NUMS.includes(PALACE_TO_BIET_SO[thaiAtCung] || 0) && van.vanStatus === 'Thái Quá') {
+        thienPhuType = 'Dương Vượng Tọa Dương Cung';
+      } else if (AM_CUNG_NUMS.includes(PALACE_TO_BIET_SO[thaiAtCung] || 0) && van.vanStatus === 'Bất Cập') {
+        thienPhuType = 'Âm Tĩnh Tọa Âm Cung';
+      }
     }
 
     const healthInfo = NGU_VAN_HEALTH_BY_CAN[yearCan];
@@ -1268,7 +1336,7 @@ export class ThaiAtEngine {
     const keDinhNamCung = this.anKeDinh(thanHopNamCung, vanXuongNamCung, thaiTueNamCung);
     const thaiAmNamCung = CHI_TO_PALACE[BRANCHES_12[(yearChiIdx - 2 + 12) % 12]] || 't11';
     const phiPhuNamCung = getPhiPhuPalace(cuc);
-    const duCoNam = this.anDuTinhVaCo(kyDu, tichTrungCo);
+    const duCoNam = this.anDuTinhVaCo(kyDu, tichTrungCo, true);
 
     const chuToanNam = this.calcToan(vanXuongNamCung, thaiAtNamCung);
     const khachToanNam = this.calcToan(thuyKichNamCung, thaiAtNamCung);
@@ -1350,17 +1418,18 @@ export class ThaiAtEngine {
     const isPhiLocMilestone = Boolean(phiLocHit);
     const isPhiMaMilestone = Boolean(phiMaHit);
     const isLocMaGiaoTriYear =
-      (phiLocPalaceId === phiMaPalaceId && age >= ctx.phiLocMaInfo.startNum + 10) ||
-      (phiLocHit !== undefined && phiMaHit !== undefined && phiLocHit.palaceId === phiMaHit.palaceId);
+      phiLocHit !== undefined && phiMaHit !== undefined && phiLocHit.palaceId === phiMaHit.palaceId;
 
     const activeKyBien = ctx.sixKyBienQue.find((k) => age >= k.startAge && age <= k.endAge) || ctx.sixKyBienQue[0];
+    // Chuẩn sách trang 234: Hào vào việc của Quẻ Lưu Niên dùng Địa Chi cung Hạn lớn 106 (Bách Lục) tại tuổi đó
+    const hanBachLucLonChi = PALACE_TO_CHI[hanBachLucLonPalaceId] || yearChi;
     const { queLuuNien, queLuuNienMovingLine } = this.calcHexagramsAndChiuKhi(
       ctx.tongSoKe,
       ctx.dayScore,
       ctx.hourScore,
       ctx.dayGanZhi,
       age,
-      yearChi,
+      hanBachLucLonChi,
     );
 
     const nguVanLucKhiNam = this.calcNguVanLucKhi(yearCan, yearChi, thaiAtNamCung);
@@ -1746,6 +1815,16 @@ export class ThaiAtEngine {
   static calculateChart(input: ThaiAtInput): ThaiAtChart {
     const solar = Solar.fromYmdHms(input.solarYear, input.solarMonth, input.solarDay, input.solarHour, 0, 0);
     const lunar = solar.getLunar();
+    // Giờ Tý muộn (23:00-23:59): đồng nhất chuyển ngày cho Can Chi ngày, Ngũ Thử Độn, Nhật Kể & Thời Kế
+    const isLateTy = input.solarHour === 23;
+    const dayDt = isLateTy
+      ? new Date(toUtcMs(input.solarYear, input.solarMonth, input.solarDay) + DAY_MS)
+      : new Date(toUtcMs(input.solarYear, input.solarMonth, input.solarDay));
+    const daySolarY = dayDt.getUTCFullYear();
+    const daySolarM = dayDt.getUTCMonth() + 1;
+    const daySolarD = dayDt.getUTCDate();
+    const effectiveDaySolar = isLateTy ? Solar.fromYmdHms(daySolarY, daySolarM, daySolarD, 0, 0, 0) : solar;
+    const effectiveDayLunar = effectiveDaySolar.getLunar();
 
     const lunarYear = input.lunarYear || lunar.getYear();
     const lunarMonth = Math.abs(input.lunarMonth || lunar.getMonth());
@@ -1757,10 +1836,10 @@ export class ThaiAtEngine {
     const monthStem = STEMS_10[(firstMonthStemIdx + (lunarMonth - 1)) % 10];
     const monthBranch = BRANCHES_12[(lunarMonth + 1) % 12]; // Tháng 1=Dần, Tháng 2=Mão, ..., Tháng 12=Sửu
     const monthPillar = this.buildPillarInfo('Tháng', `${monthStem} ${monthBranch}`);
-    const dayPillar = this.buildPillarInfo('Ngày', lunar.getDayInGanZhi());
+    const dayPillar = this.buildPillarInfo('Ngày', effectiveDayLunar.getDayInGanZhi());
     const dayCanIdx = Math.max(0, STEMS_10.indexOf(dayPillar.can));
     const firstHourStemIdx = ((dayCanIdx % 5) * 2) % 10; // Ngũ Thử Độn: Giáp Kỷ khởi Giáp Tý(0), Ất Canh khởi Bính Tý(2)...
-    const hourBranch = translateChi(lunar.getTimeZhi());
+    const hourBranch = translateChi(effectiveDayLunar.getTimeZhi());
     const hourBranchIdx = Math.max(0, BRANCHES_12.indexOf(hourBranch));
     const hourStem = STEMS_10[(firstHourStemIdx + hourBranchIdx) % 10];
     const hourPillar = this.buildPillarInfo('Giờ', `${hourStem} ${hourBranch}`);
@@ -1781,7 +1860,7 @@ export class ThaiAtEngine {
       isYangTime,
       tichGio,
       cucGio,
-    } = this.calcNhatKeVaThoiKe(input.solarYear, input.solarMonth, input.solarDay, hourPillar.chi);
+    } = this.calcNhatKeVaThoiKe(daySolarY, daySolarM, daySolarD, hourPillar.chi);
 
     const kyName = NGUYEN_NAMES[nguyen] || `Nguyên ${nguyen}`;
     const thoiKeThaiAtCung = this.anThaiAt(cucGio, isYangTime);
@@ -1907,13 +1986,23 @@ export class ThaiAtEngine {
     Object.entries(batMonMap).forEach(([cId, mon]) => {
       if (palaces[cId]) palaces[cId].batMon = mon;
     });
-    const cuuTinhTrucPhu = this.calcCuuTinhTrucPhu(nhatKeKyDu, dayPillar.can);
+    const cuuTinhTrucPhu = this.calcCuuTinhTrucPhu(nhatKeKyDu, dayPillar.can, dayPillar.ganZhi);
 
     // 9. Quẻ Dịch & Ngày Chịu Khí & 6 Kỳ Biến Quẻ & Khí Vượng Tướng Cửu Cung (theo năm muốn xem)
     const nowYear = new Date().getFullYear();
     const viewingYear = input.viewingYear && input.viewingYear > 1900 ? input.viewingYear : nowYear;
     const viewingAge = Math.max(1, viewingYear - lunarYear + 1);
     const viewingYearChi = BRANCHES_12[((viewingYear - 4) % 12 + 12) % 12];
+    const prelimSoChiuKhi = ((dayPillar.totalScore + hourPillar.totalScore + 55 - 1) % 60 + 60) % 60 + 1;
+    const prelimDayIdx = SIXTY_JIAZI.indexOf(dayPillar.ganZhi);
+    const prelimChiuKhiIdx = prelimDayIdx >= 0 ? ((prelimDayIdx - (prelimSoChiuKhi - 1)) % 60 + 60) % 60 : 0;
+    const prelimNgayChiuKhiCan = SIXTY_JIAZI[prelimChiuKhiIdx].split(' ')[0] || dayPillar.can;
+    const prelimBlBase = NGU_HOA_HAN_START[prelimNgayChiuKhiCan] || NGU_HOA_HAN_START['Giáp'];
+    const prelimBlStart = CHI_TO_PALACE[prelimBlBase.startChi] || 't9';
+    const prelimBlSteps = viewingAge <= prelimBlBase.startAge ? 0 : Math.floor((viewingAge - prelimBlBase.startAge - 1) / 10) + 1;
+    const prelimBlPalaceId = this.moveChiPalace(prelimBlStart, prelimBlSteps, isMale);
+    // Chuẩn sách trang 234: Hào vào việc của Quẻ Lưu Niên dùng Chi cung Hạn lớn 106 (Bách Lục) tại tuổi đang xem
+    const hanBachLucLonChi = PALACE_TO_CHI[prelimBlPalaceId] || viewingYearChi;
     const {
       queDungNghiep,
       queLuuNien,
@@ -1926,7 +2015,7 @@ export class ThaiAtEngine {
       hourPillar.totalScore,
       dayPillar.ganZhi,
       viewingAge,
-      viewingYearChi,
+      hanBachLucLonChi,
     );
     const sixKyBienQue = this.calcSixKyBienQue(queDungNghiep, ngayChiuKhi);
     const natalSolarTermState = this.calcSolarTermQiState(

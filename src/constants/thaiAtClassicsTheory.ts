@@ -50,8 +50,8 @@ export const THAI_AT_CLASSICS_DOCTRINES = `
 - Bách / Ép (Nội/Ngoại Bách): Sao áp sát kề bên Thái Ất — áp lực gấp gáp buộc phải hành động hoặc xoay chuyển tức thì.
 - Chặn / Ngăn (Tính): Đại/Tham Tướng đồng cung Văn Xương hoặc Thủy Kích — kế hoạch bị tắc nghẽn hoặc tranh đoạt quyền lực.
 - Cắp / Hiệp: Hai sao kẹp hai bên Thái Ất; Đề Hiệp là cát tinh thông góc nâng đỡ Thái Ất.
-- Chấp Đề (Nắm Dẫn): Thái Ất gặp cửa Khai, Hưu, Sinh — mưu sự gặp quý nhân dẫn lối, hanh thông.
-- Đề Cách: Thái Ất gặp cửa Hung (Đỗ, Tử, Thương, Kinh) — cản trở thủ tục, hao tổn.
+- Chấp Đề (Nắm Dẫn): Thái Ất hợp cùng hai cửa Khai và Sinh — mưu sự gặp quý nhân dẫn lối, hanh thông.
+- Đề Cách: Thái Ất đối xung hai cửa Khai và Sinh — cản trở thủ tục, dễ bị nghẽn thế hoặc hao tổn.
 - Nhị Mục Đồng Cung (Đấu): Văn Xương hội Thủy Kích tại một cung — Chủ Khách đụng độ, dễ sinh tranh tụng hoặc bước ngoặt cạnh tranh.
 - Tứ Quách Cố Đổ: Nhiều Tướng bị Tù/Chặn kèm Hung Môn — bốn bề bế tắc, tuyệt đối cấm mạo hiểm xuất kích, phải giữ vững nền tảng hiện có.
 
@@ -65,9 +65,9 @@ export const THAI_AT_CLASSICS_DOCTRINES = `
 
 6. QUẺ DỰNG NGHIỆP, 6 KỲ BIẾN QUẺ, QUẺ LƯU NIÊN & QUẺ 12 THÁNG (TRANG 225-238):
 - Tổng Số Kể 4 trụ + 55 chia 64 lấy Quẻ Dựng Nghiệp gốc cả đời.
-- Mỗi hào Dương của Quẻ Dựng Nghiệp quản 9 năm, mỗi hào Âm quản 6 năm; khởi từ Hào vào việc của Chi Ngày Chịu Khí, tuần tự biến qua 6 Kỳ (và chu kỳ kế tiếp) để định hướng đại cục từng chặng 6–9 năm.
+- Mỗi hào Dương của Quẻ Dựng Nghiệp quản 9 năm, mỗi hào Âm quản 6 năm; khởi từ Hào vào việc của Chi Ngày Chịu Khí, tuần tự biến qua 6 Kỳ (khi hết 6 kỳ chuyển sang quẻ biến và đổi chiều nếu sang thuần Âm/thuần Dương) để định hướng đại cục từng chặng 6–9 năm.
 - Quẻ Lưu Niên = (Số Quẻ Dựng Nghiệp + Tuổi âm - 1) mod 64 + 1 (ví dụ Càn số 1 + 30 tuổi = Quẻ 31 Trạch Sơn Hàm).
-- Hào Vào Việc (Hào Động): Chi Dương (Tý, Dần, Thìn, Ngọ, Thân, Tuất) đếm thuận từ dưới lên CHỈ TRÊN CÁC HÀO DƯƠNG; Chi Âm (Sửu, Mão, Tỵ, Mùi, Dậu, Hợi) đếm ngược từ trên xuống CHỈ TRÊN CÁC HÀO ÂM. Đổi hào đó ra Quẻ Biến để biết kết cục cuối năm! Vị trí hào (1..6) còn chỉ thời điểm ứng nghiệm trong năm (1–2: Đầu năm; 3–4: Giữa năm; 5–6: Cuối năm).
+- Hào Vào Việc (Hào Động): Quẻ Lưu Niên lấy Địa Chi cung Hạn lớn 106 (Bách Lục) tại tuổi đang xem (Quẻ Tháng lấy Chi Tháng Âm lịch): Chi Dương (Tý, Dần, Thìn, Ngọ, Thân, Tuất) đếm thuận từ dưới lên CHỈ TRÊN CÁC HÀO DƯƠNG; Chi Âm (Sửu, Mão, Tỵ, Mùi, Dậu, Hợi) đếm ngược từ trên xuống CHỈ TRÊN CÁC HÀO ÂM. Đổi hào đó ra Quẻ Biến để biết kết cục cuối năm! Vị trí hào (1..6) còn chỉ thời điểm ứng nghiệm trong năm (1–2: Đầu năm; 3–4: Giữa năm; 5–6: Cuối năm).
 - Quẻ Tháng (1..12 Âm lịch) = (Quẻ Lưu Niên + 2 + Tháng - 1) mod 64 + 1, phối với Thái Ất tháng và Bát Môn để chốt CHÍNH XÁC THÁNG NÀO TỐT — THÁNG NÀO XẤU TRONG NĂM.
 
 7. PHI LỘC - PHI MÃ, HẠN DƯƠNG CỬU / BÁCH LỤC (LỚN & NHỎ), ĐẠI HẠN & NGŨ VẬN LỤC KHÍ (TRANG 172-185, 217-245):
