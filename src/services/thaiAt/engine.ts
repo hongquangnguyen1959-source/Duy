@@ -3,8 +3,6 @@ import {
   ThaiAtAnnualEventSignal,
   ThaiAtAnnualPrediction,
   ThaiAtChart,
-  ThaiAtDomainAssessment,
-  ThaiAtDomainKey,
   ThaiAtHanPeriod,
   ThaiAtHexagramInfo,
   ThaiAtInput,
@@ -56,9 +54,9 @@ import {
   STEMS_10,
   THAI_AT_16_PALACES,
   THAI_AT_TO_16_PALACES,
+  THUY_KICH_CAN_NAM_MEANINGS,
   TRIGRAM_BITS,
   getPhiPhuPalace,
-  getThuyKichOmen,
 } from './constants';
 
 const CAN_MAP: Record<string, string> = {
@@ -696,12 +694,12 @@ export class ThaiAtEngine {
     const changedDef = this.findHexagramByBits(flippedBits);
 
     const timingMap: Record<number, string> = {
-      1: 'Đầu năm (Tháng 1–2 Âm lịch): Khởi phát nền tảng, tránh nóng vội hành động lớn (quy ước tham khảo hiện đại — sách cổ không chia cứng theo tháng).',
-      2: 'Đầu–Giữa năm (Tháng 3–4 Âm lịch): Trọng tâm gia đạo, nội bộ và cộng sự gần (quy ước tham khảo hiện đại — sách cổ không chia cứng theo tháng).',
-      3: 'Giữa năm (Tháng 5–6 Âm lịch): Ngã rẽ chuyển giao nội ngoại, dễ biến động vị trí (quy ước tham khảo hiện đại — sách cổ không chia cứng theo tháng).',
-      4: 'Giữa–Cuối năm (Tháng 7–8 Âm lịch): Giao dịch đối ngoại, cơ hội tiếp cận quý nhân (quy ước tham khảo hiện đại — sách cổ không chia cứng theo tháng).',
-      5: 'Trọng tâm năm (Tháng 9–10 Âm lịch): Hào Quân vị chủ quyết định thành bại lớn nhất năm (quy ước tham khảo hiện đại — sách cổ không chia cứng theo tháng).',
-      6: 'Cuối năm (Tháng 11–12 Âm lịch): Kết thúc chu kỳ, thu hoạch thành quả hoặc chuyển hướng (quy ước tham khảo hiện đại — sách cổ không chia cứng theo tháng).',
+      1: 'Đầu năm (Tháng 1–2 Âm lịch): Khởi phát nền tảng, tránh nóng vội hành động lớn.',
+      2: 'Đầu–Giữa năm (Tháng 3–4 Âm lịch): Trọng tâm gia đạo, nội bộ và cộng sự gần.',
+      3: 'Giữa năm (Tháng 5–6 Âm lịch): Ngã rẽ chuyển giao nội ngoại, dễ biến động vị trí.',
+      4: 'Giữa–Cuối năm (Tháng 7–8 Âm lịch): Giao dịch đối ngoại, cơ hội tiếp cận quý nhân.',
+      5: 'Trọng tâm năm (Tháng 9–10 Âm lịch): Hào Quân vị chủ quyết định thành bại lớn nhất năm.',
+      6: 'Cuối năm (Tháng 11–12 Âm lịch): Kết thúc chu kỳ, thu hoạch thành quả hoặc chuyển hướng.',
     };
 
     // Chuẩn sách trang 234: Dương vị (1,3,5) ứng hào Dương; Âm vị (2,4,6) ứng hào Âm mới là Đắc Vị / Đắc Chính
@@ -994,12 +992,8 @@ export class ThaiAtEngine {
         }
       } else if (this.getOppositePalace(pos) === thaiAtCung) {
         theThuc.push(`Đối / Cách (${label}): ${label} đối diện trực xung Thái Ất (cách 8 cung), chủ đối đầu và bước ngoặt mạnh.`);
-      } else if (this.movePalace(pos, 1, true) === thaiAtCung) {
-        // Đứng ngay sau Thái Ất 1 cung theo chiều thuận (chuẩn sách tr.125 & 248) -> Nội Bách
-        theThuc.push(`Nội Bách (${label}): ${label} áp sát ngay sau Thái Ất 1 cung, chủ áp lực hoặc biến cố âm thầm từ nội bộ, hậu phương, gia đình hoặc cộng sự gần.`);
-      } else if (this.movePalace(pos, 1, false) === thaiAtCung) {
-        // Đứng ngay trước Thái Ất 1 cung theo chiều thuận (chuẩn sách tr.125 & 248) -> Ngoại Bách
-        theThuc.push(`Ngoại Bách (${label}): ${label} áp sát ngay trước Thái Ất 1 cung, chủ áp lực hoặc biến động từ bên ngoài/ngoại cảnh đánh vào.`);
+      } else if (this.movePalace(pos, 1, true) === thaiAtCung || this.movePalace(pos, 1, false) === thaiAtCung) {
+        theThuc.push(`Bách / Ép (${label}): ${label} áp sát kề bên Thái Ất, chủ áp lực gấp gáp buộc phải ứng phó.`);
       }
     };
 
@@ -1028,14 +1022,7 @@ export class ThaiAtEngine {
     checkGeneral('Tham Khách', thamKhachCung);
 
     if (vanXuongCung === khachMucCung) {
-      const bietSo = PALACE_TO_BIET_SO[vanXuongCung];
-      let verdict = 'đóng tại Gián thần — cần xét thêm góc thông thần và khí vượng tướng để phân Chủ/Khách thắng bại';
-      if ([1, 8, 3, 7].includes(bietSo)) {
-        verdict = `tại cung ${bietSo} — theo nguyên tác tr.248: Chủ thắng Khách bại`;
-      } else if ([4, 9, 2, 6].includes(bietSo)) {
-        verdict = `tại cung ${bietSo} — theo nguyên tác tr.248: Khách thắng Chủ bại`;
-      }
-      theThuc.push(`Nhị Mục Đồng Cung (Đấu / Hại Mục): Văn Xương hội Thủy Kích, Chủ Khách giao tranh trực diện (${verdict}).`);
+      theThuc.push('Nhị Mục Đồng Cung (Đấu / Cách): Văn Xương hội Thủy Kích, Chủ Khách giao tranh trực diện tại một điểm.');
     }
 
     const leftOfThaiAt = this.movePalace(thaiAtCung, 1, false);
@@ -1109,26 +1096,9 @@ export class ThaiAtEngine {
       }
     }
 
-    // Chuẩn nguyên tác tr.125-126: Văn Xương/Thủy Kích Tù ở Thái Ất kèm Tướng chặn nhau, hoặc hội đủ Yểm–Bách–Tính–Cách
-    const generals = [daiChuCung, thamChuCung, daiKhachCung, thamKhachCung];
-    const generalsBlockEachOther = new Set(generals).size < generals.length;
-    const hasEm = [vanXuongCung, khachMucCung, keDinhCung, ...generals].includes(thaiAtCung);
-    const hasBach = [vanXuongCung, khachMucCung, keDinhCung].some(
-      (p) => this.movePalace(p, 1, true) === thaiAtCung || this.movePalace(p, 1, false) === thaiAtCung,
-    );
-    const hasCach = [vanXuongCung, khachMucCung, keDinhCung].some((p) => this.getOppositePalace(p) === thaiAtCung);
-    const hasTinh = blockedCount > 0 || generalsBlockEachOther;
-    const exactTuQuach =
-      (vanXuongCung === thaiAtCung && generalsBlockEachOther) ||
-      (khachMucCung === thaiAtCung && generalsBlockEachOther) ||
-      (hasEm && hasBach && hasTinh && hasCach);
-    const refTuQuach =
-      blockedCount >= 4 || (blockedCount >= 3 && !toanAnalysis.chuHoa && !toanAnalysis.khachHoa);
-    const tuQuachCoDo = exactTuQuach || refTuQuach;
-    if (exactTuQuach) {
-      theThuc.push('Tứ Quách Cố Đổ (đúng nguyên tác tr.125): Hội thế Yểm/Tù kèm Tướng chặn nhau hoặc đủ 4 thế Yểm–Bách–Tính–Cách — nên cố thủ, giữ vững nền tảng hiện có, tránh mạo hiểm xuất kích.');
-    } else if (refTuQuach) {
-      theThuc.push('Tứ Quách Cố Đổ (cảnh báo tổng hợp tham khảo): Nhiều tướng bị Tù/Chặn hoặc gặp Hung Môn kèm Toán bất hòa — nên thận trọng, ưu tiên giữ vững nền tảng hiện có.');
+    const tuQuachCoDo = blockedCount >= 3 || (blockedCount >= 2 && !toanAnalysis.chuHoa);
+    if (tuQuachCoDo) {
+      theThuc.push('Tứ Quách Cố Đổ: Nhiều tướng bị Tù/Chặn hoặc gặp Hung Môn — cấm mạo hiểm xuất kích, phải giữ vững nền tảng hiện có.');
     }
 
     if (cuaDuTuongPhat.length === 0) {
@@ -1240,63 +1210,18 @@ export class ThaiAtEngine {
   }
 
   /**
-   * Kiểm tra Tam Hợp Địa Chi (khác chi)
-   */
-  private static isTamHopChi(c1: string, c2: string): boolean {
-    if (!c1 || !c2 || c1 === c2) return false;
-    const groups = [
-      ['Thân', 'Tý', 'Thìn'],
-      ['Dần', 'Ngọ', 'Tuất'],
-      ['Tỵ', 'Dậu', 'Sửu'],
-      ['Hợi', 'Mão', 'Mùi'],
-    ];
-    return groups.some((g) => g.includes(c1) && g.includes(c2));
-  }
-
-  /**
-   * Tính Quẻ Tháng 1..12 Âm lịch + Hào Động + Quẻ Biến + Bát Môn + đối chiếu Cung Phụ & Tứ Trụ (trang 236-238)
+   * Tính Quẻ Tháng 1..12 Âm lịch + Hào Động + Quẻ Biến + Bát Môn cho năm đang xem (trang 236-238)
    */
   static calcMonthlyForecasts(
     luuNienNum: number,
     viewingYear: number,
     tueKeKyDu: number,
     batMonMap: Record<string, string>,
-    monthCtx?: {
-      palaces?: Record<string, ThaiAtPalaceInfo>;
-      birthYearCan?: string;
-      birthYearChi?: string;
-      birthDayCan?: string;
-      birthDayChi?: string;
-      thaiAtNamCung?: string;
-      thuyKichNamCung?: string;
-    },
   ): ThaiAtMonthlyForecast[] {
     const yearCanIdx = ((viewingYear - 4) % 10 + 10) % 10;
     const firstMonthStemIdx = ((yearCanIdx % 5) * 2 + 2) % 10;
     const auspiciousHexNums = new Set([1, 2, 5, 8, 11, 13, 14, 15, 16, 19, 24, 25, 26, 31, 32, 34, 35, 37, 40, 42, 45, 46, 48, 49, 50, 53, 55, 57, 61, 63]);
     const cautionHexNums = new Set([3, 6, 12, 21, 23, 28, 29, 33, 36, 38, 39, 43, 44, 47, 54, 56, 62, 64]);
-
-    const isLucXung = (c1: string, c2: string) => {
-      const i1 = BRANCHES_12.indexOf(c1);
-      const i2 = BRANCHES_12.indexOf(c2);
-      return i1 >= 0 && i2 >= 0 && (i1 + 6) % 12 === i2;
-    };
-    const isTkdx = (can1: string, chi1: string, can2: string, chi2: string) => {
-      const e1 = STEM_ELEMENTS[can1];
-      const e2 = STEM_ELEMENTS[can2];
-      return Boolean(e1 && e2 && (CONTROLS[e1] === e2 || CONTROLS[e2] === e1) && isLucXung(chi1, chi2));
-    };
-
-    const cungPhuToDomain = (cp?: string): ThaiAtDomainKey | undefined => {
-      if (!cp) return undefined;
-      if (cp === 'Quan Lộc' || cp === 'Mệnh' || cp === 'Tướng Mạo') return 'Sự nghiệp & Công danh';
-      if (cp === 'Tài Bạch') return 'Tài lộc & Đầu tư';
-      if (cp === 'Thê Thiếp' || cp === 'Phu Quân' || cp === 'Tử Tức' || cp === 'Phụ Mẫu' || cp === 'Phúc Đức') return 'Hôn nhân & Gia đạo';
-      if (cp === 'Tật Ách') return 'Sức khỏe & Tai ách';
-      if (cp === 'Điền Trạch') return 'Điền trạch & Di chuyển';
-      if (cp === 'Nô Bộc' || cp === 'Huynh Đệ') return 'Pháp lý & Thị phi';
-      return undefined;
-    };
 
     const forecasts: ThaiAtMonthlyForecast[] = [];
     for (let m = 1; m <= 12; m++) {
@@ -1305,21 +1230,16 @@ export class ThaiAtEngine {
       const monthCanChi = `${mStem} ${mChi}`;
       const { nguyenThang, cucThang } = this.calcNguyetKe(tueKeKyDu, m);
       const thaiAtThangCung = this.anThaiAt(cucThang, true);
-      const thaiAtThangCungPhu = monthCtx?.palaces?.[thaiAtThangCung]?.cungPhu || undefined;
 
       // Công thức sách trang 236: (Quẻ Lưu Niên + 2 + Tháng - 1) % 64 + 1
       const monthHexNum = ((luuNienNum + 2 + m - 1) % 64 + 64) % 64 + 1;
       const hexDef = HEXAGRAMS_64[monthHexNum - 1] || HEXAGRAMS_64[0];
       const movingLine = this.calcMovingLineAndChangedHexagram(monthHexNum, mChi);
       const batMonThang = batMonMap[thaiAtThangCung] || 'Hưu';
-      const monGood = ['Khai', 'Hưu', 'Sinh'].includes(batMonThang);
-      const monBad = ['Thương', 'Đỗ', 'Tử', 'Kinh'].includes(batMonThang);
 
       let score = 0;
-      if (batMonThang === 'Khai' || batMonThang === 'Sinh') score += 2;
-      else if (batMonThang === 'Hưu') score += 1.5;
-      else if (batMonThang === 'Cảnh') score += 0.5;
-      else if (batMonThang === 'Đỗ' || batMonThang === 'Kinh') score -= 1.5;
+      if (['Khai', 'Hưu', 'Sinh'].includes(batMonThang)) score += 2;
+      else if (batMonThang === 'Cảnh') score += 1;
       else score -= 2;
 
       if (auspiciousHexNums.has(monthHexNum)) score += 2;
@@ -1328,90 +1248,26 @@ export class ThaiAtEngine {
       if (auspiciousHexNums.has(movingLine.changedHexagramNumber)) score += 1;
       else if (cautionHexNums.has(movingLine.changedHexagramNumber)) score -= 1;
 
-      score += movingLine.isCorrectPosition ? 1 : -0.5;
+      if (movingLine.isCorrectPosition) score += 1;
 
-      // Tương tác Thái Ất tháng với 12 Cung Phụ bản mệnh
-      if (thaiAtThangCungPhu) {
-        if (['Mệnh', 'Tài Bạch', 'Quan Lộc', 'Thê Thiếp', 'Phu Quân'].includes(thaiAtThangCungPhu)) {
-          score += monGood ? 1 : monBad ? -1 : 0;
-        } else if (thaiAtThangCungPhu === 'Tật Ách') {
-          score += monBad ? -1.5 : -0.5;
-        } else if (thaiAtThangCungPhu === 'Nô Bộc' || thaiAtThangCungPhu === 'Huynh Đệ') {
-          score += monBad ? -1 : 0;
-        }
-      }
-
-      // Tương tác Can Chi tháng với Tứ Trụ sinh
-      const birthRels: string[] = [];
-      if (monthCtx?.birthYearChi && monthCtx?.birthYearCan) {
-        if (isTkdx(mStem, mChi, monthCtx.birthYearCan, monthCtx.birthYearChi)) {
-          score -= 2;
-          birthRels.push('TKĐX trụ Năm');
-        } else if (isLucXung(mChi, monthCtx.birthYearChi)) {
-          score -= 1.5;
-          birthRels.push('Lục Xung trụ Năm');
-        } else if (LUC_HOP_CHI[mChi] === monthCtx.birthYearChi) {
-          score += 1;
-          birthRels.push('Lục Hợp trụ Năm');
-        } else if (this.isTamHopChi(mChi, monthCtx.birthYearChi)) {
-          score += 0.7;
-          birthRels.push('Tam Hợp trụ Năm');
-        }
-      }
-      if (monthCtx?.birthDayChi && monthCtx?.birthDayCan) {
-        if (isTkdx(mStem, mChi, monthCtx.birthDayCan, monthCtx.birthDayChi)) {
-          score -= 2.5;
-          birthRels.push('TKĐX trụ Ngày');
-        } else if (isLucXung(mChi, monthCtx.birthDayChi)) {
-          score -= 1.5;
-          birthRels.push('Lục Xung trụ Ngày');
-        } else if (LUC_HOP_CHI[mChi] === monthCtx.birthDayChi) {
-          score += 1;
-          birthRels.push('Lục Hợp trụ Ngày');
-        } else if (this.isTamHopChi(mChi, monthCtx.birthDayChi)) {
-          score += 0.7;
-          birthRels.push('Tam Hợp trụ Ngày');
-        }
-      }
-
-      // Tương tác Thái Ất tháng với Thái Ất năm & Thủy Kích năm
-      const yearRels: string[] = [];
-      if (monthCtx?.thaiAtNamCung) {
-        if (thaiAtThangCung === monthCtx.thaiAtNamCung) {
-          score += 1;
-          yearRels.push('Trùng Thái Ất năm');
-        } else if (this.getOppositePalace(thaiAtThangCung) === monthCtx.thaiAtNamCung) {
-          score -= 0.7;
-          yearRels.push('Xung Thái Ất năm');
-        } else if (this.isCornerConnected(thaiAtThangCung, monthCtx.thaiAtNamCung)) {
-          score += 0.5;
-          yearRels.push('Thông góc Thái Ất năm');
-        }
-      }
-      if (monthCtx?.thuyKichNamCung) {
-        if (thaiAtThangCung === monthCtx.thuyKichNamCung) {
-          score -= 1.5;
-          yearRels.push('Chạm Thủy Kích năm');
-        } else if (this.getOppositePalace(thaiAtThangCung) === monthCtx.thuyKichNamCung) {
-          score -= 1;
-          yearRels.push('Xung Thủy Kích năm');
-        }
-      }
-
-      score = Math.round(score * 10) / 10;
-
-      // Xác định lĩnh vực trọng tâm của tháng
-      let focusDomain: ThaiAtDomainKey = cungPhuToDomain(thaiAtThangCungPhu) || 'Sự nghiệp & Công danh';
-      if (!thaiAtThangCungPhu) {
-        if ([8, 11, 31, 32, 37, 53, 54, 61].includes(monthHexNum)) focusDomain = 'Hôn nhân & Gia đạo';
-        else if ([6, 21, 38, 43, 47].includes(monthHexNum)) focusDomain = 'Pháp lý & Thị phi';
-        else if ([23, 28, 29, 36, 39, 62].includes(monthHexNum)) focusDomain = 'Sức khỏe & Tai ách';
-        else if ([2, 46, 56, 59].includes(monthHexNum)) focusDomain = 'Điền trạch & Di chuyển';
-        else if ([14, 26, 42, 45, 50, 55].includes(monthHexNum)) focusDomain = 'Tài lộc & Đầu tư';
+      let luckTag: ThaiAtMonthlyForecast['luckTag'] = 'Bình Hòa';
+      let actionAdvice = 'Tiến hành công việc đều đặn, giữ cân bằng thu chi và nhân sự.';
+      if (score >= 4) {
+        luckTag = 'Đại Cát';
+        actionAdvice = 'Thời điểm vàng trong năm: nên ký hợp đồng, mở rộng dự án, cầu tài hoặc quyết việc trọng đại.';
+      } else if (score >= 2) {
+        luckTag = 'Thuận Lợi';
+        actionAdvice = 'Cát khí vượng, thuận lợi cho gặp gỡ quý nhân, thăng tiến và giao dịch tài chính.';
+      } else if (score <= -3) {
+        luckTag = 'Bất Lợi';
+        actionAdvice = 'Tháng xung sát cao: tuyệt đối tránh đầu tư rủi ro, hạn chế tranh chấp pháp lý và chú ý sức khỏe.';
+      } else if (score <= -1) {
+        luckTag = 'Cẩn Trọng';
+        actionAdvice = 'Tiềm ẩn cản trở hoặc hao tán nhỏ, nên kiểm tra kỹ văn bản và phòng tiểu nhân.';
       }
 
       const palaceName = THAI_AT_16_PALACES.find((p) => p.id === thaiAtThangCung)?.name || thaiAtThangCung;
-      const summary = `Quẻ ${hexDef.name} động ${movingLine.lineLabel} (${movingLine.isCorrectPosition ? 'Đắc vị' : 'Thất vị'}) hóa ${movingLine.changedHexagramName}; Thái Ất tháng tại ${palaceName}${thaiAtThangCungPhu ? ` (${thaiAtThangCungPhu})` : ''} gặp cửa ${batMonThang}.`;
+      const summary = `Quẻ ${hexDef.name} động ${movingLine.lineLabel} hóa ${movingLine.changedHexagramName}; Thái Ất tháng đóng ${palaceName} gặp cửa ${batMonThang}.`;
 
       forecasts.push({
         month: m,
@@ -1419,7 +1275,6 @@ export class ThaiAtEngine {
         cucThang,
         nguyenThang,
         thaiAtThangCung,
-        thaiAtThangCungPhu,
         hexagram: {
           ...hexDef,
           movingLine: movingLine.lineNumber,
@@ -1427,93 +1282,16 @@ export class ThaiAtEngine {
         },
         movingLine,
         batMonThang,
-        score,
-        birthRelation: birthRels.join(', ') || undefined,
-        yearRelation: yearRels.join(', ') || undefined,
-        focusDomain,
-        rankTag: 'Bình thường',
-        actionAdvice: '',
-        luckTag: 'Bình Hòa',
+        actionAdvice,
+        luckTag,
         summary,
       });
     }
-
-    // Xếp hạng sắc nét: CHỈ lọc Top 2–3 tháng thuận nhất & Top 2–3 tháng rủi ro nhất (không chồng chéo)
-    const sortedDesc = [...forecasts].sort(
-      (a, b) =>
-        (b.score || 0) - (a.score || 0) ||
-        (b.movingLine.isCorrectPosition ? 1 : 0) - (a.movingLine.isCorrectPosition ? 1 : 0) ||
-        a.month - b.month,
-    );
-    const qualifiedTop = sortedDesc.filter((f) => (f.score || 0) >= 2).slice(0, 3);
-    const topList = qualifiedTop.length >= 2 ? qualifiedTop : sortedDesc.filter((f) => (f.score || 0) > 0).slice(0, 2);
-    const topSet = new Set(topList.map((f) => f.month));
-
-    const sortedAsc = [...forecasts]
-      .filter((f) => !topSet.has(f.month))
-      .sort(
-        (a, b) =>
-          (a.score || 0) - (b.score || 0) ||
-          (a.movingLine.isCorrectPosition ? 1 : 0) - (b.movingLine.isCorrectPosition ? 1 : 0) ||
-          a.month - b.month,
-      );
-    const qualifiedBot = sortedAsc.filter((f) => (f.score || 0) <= -1).slice(0, 3);
-    const botList = qualifiedBot.length >= 2 ? qualifiedBot : sortedAsc.filter((f) => (f.score || 0) < 0).slice(0, 2);
-    const botSet = new Set(botList.map((f) => f.month));
-
-    for (const f of forecasts) {
-      const sc = f.score || 0;
-      if (topSet.has(f.month)) {
-        f.rankTag = 'Top thuận';
-        f.luckTag = sc >= 4.5 ? 'Đại Cát' : 'Thuận Lợi';
-        f.actionAdvice = `Cửa sổ thuận nhất năm về ${f.focusDomain}: ưu tiên chốt việc trọng điểm, ký kết hoặc triển khai bước tiến mới.`;
-      } else if (botSet.has(f.month)) {
-        f.rankTag = 'Top rủi ro';
-        f.luckTag = sc <= -2.5 ? 'Bất Lợi' : 'Cẩn Trọng';
-        f.actionAdvice = `Tháng rủi ro cao về ${f.focusDomain}: hoãn quyết định lớn, siết chặt kiểm tra giấy tờ/chi tiêu và phòng hao tổn.`;
-      } else {
-        f.rankTag = 'Bình thường';
-        if (sc >= 3.5) {
-          f.luckTag = 'Thuận Lợi';
-          f.actionAdvice = `Khá thuận về ${f.focusDomain}, hợp đẩy nhanh việc đang dang dở hơn là mở hướng hoàn toàn mới.`;
-        } else if (sc <= -1.5) {
-          f.luckTag = 'Cẩn Trọng';
-          f.actionAdvice = `Nên thận trọng với ${f.focusDomain}, giữ nhịp phòng thủ và tránh tranh cãi.`;
-        } else {
-          f.luckTag = 'Bình Hòa';
-          f.actionAdvice = `Nhịp ổn định về ${f.focusDomain}, hợp tích lũy và chuẩn bị cho các tháng Top thuận.`;
-        }
-      }
-    }
-
     return forecasts;
   }
 
   /**
-   * Chuẩn hóa % hội tụ nội tại (16..92%, tuyệt đối không phóng đại 100%)
-   */
-  private static calcConvergenceMetrics(
-    layersHit: number,
-    signalStrength: number,
-  ): { probabilityPct: number; confidence: 'Rất cao' | 'Cao' | 'Trung bình' | 'Thấp' } {
-    const clampedLayers = Math.max(0, Math.min(5, layersHit));
-    const baseByLayer = [16, 26, 42, 56, 70, 82];
-    const capByLayer = [20, 36, 52, 68, 80, 92];
-    const bonus = Math.min(10, Math.max(0, Math.round(signalStrength * 1.4)));
-    const probabilityPct = Math.min(capByLayer[clampedLayers], baseByLayer[clampedLayers] + bonus);
-    const confidence: 'Rất cao' | 'Cao' | 'Trung bình' | 'Thấp' =
-      clampedLayers >= 5 || probabilityPct >= 75
-        ? 'Rất cao'
-        : clampedLayers >= 3 || probabilityPct >= 54
-          ? 'Cao'
-          : clampedLayers >= 2 || probabilityPct >= 38
-            ? 'Trung bình'
-            : 'Thấp';
-    return { probabilityPct, confidence };
-  }
-
-  /**
-   * Phân tích hội tụ chi tiết cho một năm bất kỳ (5 tầng độc lập, xếp hạng 6 lĩnh vực, khử nhiễu báo động giả)
+   * Phân tích hội tụ chi tiết cho một năm bất kỳ (Chốt năm - Chốt tháng - Chốt sự kiện cụ thể)
    */
   static analyzeAnnualYear(
     targetYear: number,
@@ -1533,7 +1311,6 @@ export class ThaiAtEngine {
       palaces: Record<string, ThaiAtPalaceInfo>;
       menhCung: string;
       thanCung: string;
-      natalThaiAtCung?: string;
       phiLocMaInfo: ThaiAtPhiLocMa;
       hanDuongCuu: ThaiAtHanPeriod[];
       hanBachLuc: ThaiAtHanPeriod[];
@@ -1624,12 +1401,14 @@ export class ThaiAtEngine {
     const hanBachLucNhoPalaceId = this.moveChiPalace(blStartPalace, age - 1, !ctx.isMale);
     const hanBachLucNhoCungPhu = ctx.palaces[hanBachLucNhoPalaceId]?.cungPhu || '';
 
-    const isDc10Year = ctx.hanDuongCuu.some((h) => h.age === age);
-    const isBl10Year = ctx.hanBachLuc.some((h) => h.age === age);
     const isDuongCuuMilestone =
-      isDc10Year || hanDuongCuuNhoCungPhu === 'Tật Ách' || hanDuongCuuNhoPalaceId === ctx.menhCung;
+      ctx.hanDuongCuu.some((h) => h.age === age) ||
+      hanDuongCuuNhoPalaceId === ctx.menhCung ||
+      hanDuongCuuNhoPalaceId === ctx.thanCung;
     const isBachLucMilestone =
-      isBl10Year || hanBachLucNhoCungPhu === 'Tật Ách' || hanBachLucNhoPalaceId === ctx.menhCung;
+      ctx.hanBachLuc.some((h) => h.age === age) ||
+      hanBachLucNhoPalaceId === ctx.menhCung ||
+      hanBachLucNhoPalaceId === ctx.thanCung;
 
     const phiLocHit = ctx.phiLocMaInfo.locSchedule.find((x) => x.age === age);
     const phiMaHit = ctx.phiLocMaInfo.maSchedule.find((x) => x.age === age);
@@ -1655,10 +1434,10 @@ export class ThaiAtEngine {
 
     const nguVanLucKhiNam = this.calcNguVanLucKhi(yearCan, yearChi, thaiAtNamCung);
     const vanHealth = NGU_VAN_HEALTH_BY_CAN[yearCan];
-    const healthOrganRisk = vanHealth ? `${vanHealth.organRisk} — ${vanHealth.advice}` : '';
-    const thuyKichYearOmen = getThuyKichOmen(yearCan, thuyKichNamCung);
+    const healthOrganRisk = vanHealth ? `${vanHealth.organRisk} (${vanHealth.advice})` : '';
+    const thuyKichYearOmen = THUY_KICH_CAN_NAM_MEANINGS[yearCan] || '';
 
-    // Tương tác xung / hợp / phạm Thái Tuế Can Chi năm với Trụ Năm & Trụ Ngày
+    // So sánh xung / hợp Can Chi năm với Trụ Năm & Trụ Ngày
     const isLucXung = (c1: string, c2: string) => {
       const i1 = BRANCHES_12.indexOf(c1);
       const i2 = BRANCHES_12.indexOf(c2);
@@ -1667,7 +1446,7 @@ export class ThaiAtEngine {
     const isThienKhacDiaXung = (can1: string, chi1: string, can2: string, chi2: string) => {
       const el1 = STEM_ELEMENTS[can1];
       const el2 = STEM_ELEMENTS[can2];
-      return Boolean(el1 && el2 && (CONTROLS[el1] === el2 || CONTROLS[el2] === el1) && isLucXung(chi1, chi2));
+      return (CONTROLS[el1] === el2 || CONTROLS[el2] === el1) && isLucXung(chi1, chi2);
     };
 
     const xungBirthYear = isLucXung(yearChi, ctx.birthYearChi);
@@ -1675,557 +1454,16 @@ export class ThaiAtEngine {
     const tkdxBirthYear = isThienKhacDiaXung(yearCan, yearChi, ctx.birthYearCan, ctx.birthYearChi);
     const tkdxBirthDay = isThienKhacDiaXung(yearCan, yearChi, ctx.birthDayCan, ctx.birthDayChi);
     const phamThaiTue = yearChi === ctx.birthYearChi;
-    const hopBirthYear = LUC_HOP_CHI[yearChi] === ctx.birthYearChi;
-    const hopBirthDay = LUC_HOP_CHI[yearChi] === ctx.birthDayChi;
-    const tamHopBirthYear = this.isTamHopChi(yearChi, ctx.birthYearChi);
-    const tamHopBirthDay = this.isTamHopChi(yearChi, ctx.birthDayChi);
 
-    const pillarRelations: string[] = [];
-    if (phamThaiTue) pillarRelations.push('Phạm Thái Tuế (trùng Chi Năm)');
-    if (tkdxBirthYear) pillarRelations.push('Thiên Khắc Địa Xung trụ Năm');
-    else if (xungBirthYear) pillarRelations.push('Lục Xung trụ Năm');
-    if (tkdxBirthDay) pillarRelations.push('Thiên Khắc Địa Xung trụ Ngày');
-    else if (xungBirthDay) pillarRelations.push('Lục Xung trụ Ngày');
-    if (hopBirthYear) pillarRelations.push('Lục Hợp trụ Năm');
-    else if (tamHopBirthYear) pillarRelations.push('Tam Hợp trụ Năm');
-    if (hopBirthDay) pillarRelations.push('Lục Hợp trụ Ngày');
-    else if (tamHopBirthDay) pillarRelations.push('Tam Hợp trụ Ngày');
-
-    const natalThaiAtRelation = !ctx.natalThaiAtCung
-      ? undefined
-      : thaiAtNamCung === ctx.natalThaiAtCung
-        ? 'Trùng cung Thái Ất gốc (kích hoạt mạnh chủ đề bản mệnh)'
-        : this.getOppositePalace(thaiAtNamCung) === ctx.natalThaiAtCung
-          ? 'Đối xung Thái Ất gốc (bước ngoặt đổi chiều mạnh)'
-          : this.isCornerConnected(thaiAtNamCung, ctx.natalThaiAtCung)
-            ? 'Cùng Góc Thông Thần Thái Ất gốc (đồng bộ thuận đà)'
-            : 'Khác trục Thái Ất gốc';
-
+    // Hội tụ tín hiệu sự kiện cụ thể
+    const convergedSignals: ThaiAtAnnualEventSignal[] = [];
     const getCungPhu = (pId: string) => ctx.palaces[pId]?.cungPhu || '';
     const getPalaceName = (pId: string) => ctx.palaces[pId]?.name || pId;
+
+    // 1. Sự nghiệp & Tài lộc theo Thái Ất / Phi Lộc / Phi Mã / Đại Hạn / Tiểu Vận / Bát Môn
     const taiAtCungPhu = getCungPhu(thaiAtNamCung);
-    const tkCungPhu = getCungPhu(thuyKichNamCung);
-    const ppCungPhu = getCungPhu(phiPhuNamCung);
-    const phiLocCungPhu = getCungPhu(phiLocPalaceId);
-    const phiMaCungPhu = getCungPhu(phiMaPalaceId);
     const monGood = ['Khai', 'Hưu', 'Sinh'].includes(batMonAtThaiAtCung);
-    const monNeutral = batMonAtThaiAtCung === 'Cảnh';
     const monBad = ['Thương', 'Đỗ', 'Tử', 'Kinh'].includes(batMonAtThaiAtCung);
-    const isCorrect = queLuuNienMovingLine.isCorrectPosition;
-    const isThienHinh = nguVanLucKhiNam.vanKhiRelation.includes('Thiên Hình');
-    const isThuanHoa =
-      nguVanLucKhiNam.vanKhiRelation.includes('Thuận Hóa') ||
-      nguVanLucKhiNam.vanKhiRelation.includes('Tương Đồng') ||
-      Boolean(nguVanLucKhiNam.thienPhuType?.includes('Thiên Phù') || nguVanLucKhiNam.thienPhuType?.includes('Tuế Hội'));
-    const nhiMucDau = vanXuongNamCung === thuyKichNamCung;
-    const tkAtThaiAt = thuyKichNamCung === thaiAtNamCung;
-    const nhiMucBietSo = PALACE_TO_BIET_SO[vanXuongNamCung];
-    const nhiMucChuWins = nhiMucDau && [1, 8, 3, 7].includes(nhiMucBietSo);
-    const nhiMucKhachWins = nhiMucDau && [4, 9, 2, 6].includes(nhiMucBietSo);
-    const hasHopBirth = hopBirthYear || hopBirthDay || tamHopBirthYear || tamHopBirthDay;
-    const hasXungBirth = xungBirthYear || xungBirthDay || tkdxBirthYear || tkdxBirthDay;
-
-    // Tính tháng đỉnh cao & tháng cẩn trọng đã khử nhiễu (Top 2–3 mỗi phía)
-    const monthly = this.calcMonthlyForecasts(queLuuNien.number, targetYear, kyDu, batMonMapNam, {
-      palaces: ctx.palaces,
-      birthYearCan: ctx.birthYearCan,
-      birthYearChi: ctx.birthYearChi,
-      birthDayCan: ctx.birthDayCan,
-      birthDayChi: ctx.birthDayChi,
-      thaiAtNamCung,
-      thuyKichNamCung,
-    });
-    const peakMonths = monthly.filter((m) => m.rankTag === 'Top thuận').map((m) => m.month);
-    const cautionMonths = monthly.filter((m) => m.rankTag === 'Top rủi ro').map((m) => m.month);
-
-    // =========================================================================
-    // ĐÁNH GIÁ HỘI TỤ 5 TẦNG CHO TỪNG LĨNH VỰC TRONG 6 LĨNH VỰC ĐỜI SỐNG
-    // =========================================================================
-    const pickDirection = (pos: number, neg: number): 'Thuận lợi' | 'Bất lợi' | 'Hai mặt' => {
-      if (pos >= 2 && neg >= 2 && Math.abs(pos - neg) <= 1) return 'Hai mặt';
-      if (pos > neg) return 'Thuận lợi';
-      if (neg > pos) return 'Bất lợi';
-      return 'Hai mặt';
-    };
-
-    const makeDomain = (
-      domain: ThaiAtDomainKey,
-      layers: { hit: boolean; text: string }[],
-      pos: number,
-      neg: number,
-      directionOverride: 'Thuận lợi' | 'Bất lợi' | 'Hai mặt' | undefined,
-      scenarioBuilder: (dir: 'Thuận lợi' | 'Bất lợi' | 'Hai mặt') => string,
-      discriminantBuilder: (dir: 'Thuận lợi' | 'Bất lợi' | 'Hai mặt') => string,
-    ): ThaiAtDomainAssessment => {
-      const hitItems = layers.filter((l) => l.hit);
-      const layersHit = hitItems.length;
-      const direction = directionOverride || pickDirection(pos, neg);
-      const { probabilityPct, confidence } = this.calcConvergenceMetrics(layersHit, Math.abs(pos - neg) + Math.max(pos, neg) * 0.4);
-      return {
-        domain,
-        direction,
-        layersHit,
-        totalLayers: 5,
-        probabilityPct,
-        confidence,
-        primaryScenario: scenarioBuilder(direction),
-        evidence: hitItems.map((i) => i.text),
-        discriminant: discriminantBuilder(direction),
-        netPolarity: Math.round((pos - neg) * 10) / 10,
-      };
-    };
-
-    const qNum = queLuuNien.number;
-    const cNum = queLuuNienMovingLine.changedHexagramNumber;
-    const toanShort = `Chủ Toán ${chuToanNam} (${toanAnalysisNam.chuHoa ? 'Hòa' : 'Bất hòa'}) vs Khách ${khachToanNam} (${toanAnalysisNam.khachHoa ? 'Hòa' : 'Bất hòa'})`;
-
-    // 1. Sự nghiệp & Công danh
-    let carPos = 0;
-    let carNeg = 0;
-    const carL1: string[] = [];
-    if (taiAtCungPhu === 'Quan Lộc' || taiAtCungPhu === 'Mệnh') {
-      carL1.push(`Thái Ất năm đóng ${taiAtCungPhu}`);
-      if (monGood) carPos += 1.5; else if (monBad) carNeg += 1.5;
-    }
-    if (tieuVanCungPhu === 'Quan Lộc' || tieuVanCungPhu === 'Mệnh') {
-      carL1.push(`Tiểu Vận tại ${tieuVanCungPhu}`);
-      carPos += 1;
-    }
-    if (daiHanCungPhu === 'Quan Lộc' || daiHanCungPhu === 'Mệnh') {
-      carL1.push(`Đại Hạn tại ${daiHanCungPhu}`);
-      carPos += 0.8;
-    }
-    if (isLocMaGiaoTriYear || isPhiMaMilestone || phiMaCungPhu === 'Quan Lộc') {
-      carL1.push(isLocMaGiaoTriYear ? 'Lộc Mã Giao Trì' : isPhiMaMilestone ? 'Chuyển mốc Phi Mã' : 'Phi Mã chiếu Quan Lộc');
-      carPos += isLocMaGiaoTriYear ? 2.5 : 1.5;
-    }
-    const carL2: string[] = [];
-    if (monGood && (carL1.length > 0 || taiAtCungPhu === 'Tài Bạch')) {
-      carL2.push(`Cửa ${batMonAtThaiAtCung} trợ thời`);
-      carPos += 1.5;
-    } else if (monBad && (carL1.length > 0 || tuQuachCoDoNam)) {
-      carL2.push(`Cửa ${batMonAtThaiAtCung}${tuQuachCoDoNam ? ' kèm Tứ Quách Cố Đổ' : ''}`);
-      carNeg += tuQuachCoDoNam ? 2.5 : 1.5;
-    }
-    if (tkCungPhu === 'Quan Lộc' || ppCungPhu === 'Quan Lộc') {
-      carL2.push(`${tkCungPhu === 'Quan Lộc' ? 'Thủy Kích' : 'Phi Phù(tk)'} đóng Quan Lộc`);
-      carNeg += tkCungPhu === 'Quan Lộc' ? 2 : 1;
-    }
-    const carL3: string[] = [];
-    if (nguAmToanChu === 'Cung (Thổ)') {
-      carL3.push('Ngũ Âm Cung (cấp trên/chức vụ)');
-      if (toanAnalysisNam.chuHoa) carPos += 1.5; else carNeg += 1;
-    } else if (toanAnalysisNam.chuHoa && carL1.length > 0) {
-      carL3.push(`Chủ Toán ${chuToanNam} Hòa`);
-      carPos += 1;
-    }
-    const carL4: string[] = [];
-    if ([1, 11, 14, 34, 35, 42, 46, 50, 55, 63].includes(qNum) || [1, 11, 14, 35, 46, 50, 55, 63].includes(cNum)) {
-      carL4.push(`Quẻ công danh ${queLuuNien.name}->${queLuuNienMovingLine.changedHexagramName} (${isCorrect ? 'Đắc vị' : 'Thất vị'})`);
-      carPos += isCorrect ? 2 : 1;
-    } else if ([12, 23, 33, 36, 39, 47].includes(qNum) || [12, 23, 36, 47].includes(cNum)) {
-      carL4.push(`Quẻ trở ngại ${queLuuNien.name}->${queLuuNienMovingLine.changedHexagramName}`);
-      carNeg += 1.5;
-    }
-    const carL5: string[] = [];
-    if (isThuanHoa && carL1.length > 0) { carL5.push(`Ngũ Vận ${nguVanLucKhiNam.vanKhiRelation}`); carPos += 1; }
-    if (isThienHinh) { carL5.push('Ngũ Vận Thiên Hình'); carNeg += 1.2; }
-    if (ctx.natalThaiAtCung && thaiAtNamCung === ctx.natalThaiAtCung) { carL5.push('Thái Ất năm trùng gốc'); carPos += 1; }
-    if (hasHopBirth && carL1.length > 0) { carL5.push('Hợp trụ sinh'); carPos += 0.8; }
-    if (tkdxBirthYear || tkdxBirthDay) { carL5.push('TKĐX trụ sinh'); carNeg += 1.5; }
-
-    const careerDomain = makeDomain(
-      'Sự nghiệp & Công danh',
-      [
-        { hit: carL1.length > 0, text: `Cung/Vận: ${carL1.join(', ')}` },
-        { hit: carL2.length > 0, text: `Cửa/Sát: ${carL2.join(', ')}` },
-        { hit: carL3.length > 0, text: `Toán/Ngũ Âm: ${carL3.join(', ')}` },
-        { hit: carL4.length > 0, text: `Quẻ: ${carL4.join(', ')}` },
-        { hit: carL5.length > 0, text: `Gốc–Năm: ${carL5.join(', ')}` },
-      ],
-      carPos,
-      carNeg,
-      undefined,
-      (dir) =>
-        dir === 'Thuận lợi'
-          ? `Ưu tiên bứt phá chức vụ, mở rộng quyền hạn hoặc chốt dự án trọng điểm (mạnh nhất T${peakMonths.slice(0, 2).join(', T') || 'giữa năm'}).`
-          : dir === 'Bất lợi'
-            ? `Cẩn trọng biến động ghế ngồi, áp lực cấp trên hoặc kẹt thủ tục — không nên đổi việc vội vào T${cautionMonths.slice(0, 2).join(', T') || 'tháng xấu'}.`
-            : `Vừa có cơ hội tăng vai trò vừa chịu áp lực tái cấu trúc/cạnh tranh: giữ chắc vị trí cốt lõi trước khi mở rộng.`,
-      (dir) => `${toanShort}; cửa ${batMonAtThaiAtCung}; hào động ${isCorrect ? 'Đắc vị' : 'Thất vị'} nên hướng ${dir} chiếm ưu thế.`,
-    );
-
-    // 2. Tài lộc & Đầu tư
-    let weaPos = 0;
-    let weaNeg = 0;
-    const weaL1: string[] = [];
-    if (isLocMaGiaoTriYear) { weaL1.push('Lộc Mã Giao Trì'); weaPos += 3.5; }
-    else if (isPhiLocMilestone) { weaL1.push('Chuyển mốc Phi Lộc 10 năm'); weaPos += 2; }
-    else if (phiLocCungPhu === 'Tài Bạch') { weaL1.push('Phi Lộc tọa Tài Bạch'); weaPos += 1; }
-    if (taiAtCungPhu === 'Tài Bạch') { weaL1.push('Thái Ất năm đóng Tài Bạch'); if (monGood) weaPos += 1.5; else if (monBad) weaNeg += 1.5; }
-    if (tieuVanCungPhu === 'Tài Bạch') { weaL1.push('Tiểu Vận tại Tài Bạch'); if (monBad || hasXungBirth) weaNeg += 1.5; else weaPos += 1.5; }
-    if (daiHanCungPhu === 'Tài Bạch') { weaL1.push('Đại Hạn tại Tài Bạch'); weaPos += 0.8; }
-    if (hanDuongCuuLonCungPhu === 'Tài Bạch' && hanDuongCuuNhoCungPhu === 'Tài Bạch') {
-      weaL1.push('Dương Cửu lớn+nhỏ cùng kích Tài Bạch');
-      weaPos += 0.8; weaNeg += 1.2;
-    }
-    const weaL2: string[] = [];
-    if (monGood && weaL1.length > 0) { weaL2.push(`Cửa ${batMonAtThaiAtCung} mở tài`); weaPos += 1.5; }
-    if (tkCungPhu === 'Tài Bạch' || ppCungPhu === 'Tài Bạch') {
-      weaL2.push(`${tkCungPhu === 'Tài Bạch' ? 'Thủy Kích' : 'Phi Phù(tk)'} đóng Tài Bạch`);
-      weaNeg += tkCungPhu === 'Tài Bạch' ? 2.2 : 1.3;
-    }
-    if (tuQuachCoDoNam && weaL1.length > 0) { weaL2.push('Tứ Quách Cố Đổ (bế tắc)'); weaNeg += 1.5; }
-    const weaL3: string[] = [];
-    if (nguAmToanChu === 'Vũ (Thủy)') {
-      weaL3.push('Ngũ Âm Vũ (thê tài/dòng tiền)');
-      if (toanAnalysisNam.chuHoa) weaPos += 1.5; else weaNeg += 1;
-    } else if (toanAnalysisNam.chuHoa && weaL1.length > 0) {
-      weaL3.push(`Chủ Toán ${chuToanNam} Hòa`);
-      weaPos += 1;
-    }
-    const weaL4: string[] = [];
-    if ([1, 14, 26, 35, 42, 45, 46, 50, 55, 63].includes(qNum) || [14, 42, 50, 55].includes(cNum)) {
-      weaL4.push(`Quẻ tài lộc ${queLuuNien.name}->${queLuuNienMovingLine.changedHexagramName}`);
-      weaPos += isCorrect ? 1.8 : 1;
-    } else if ([23, 41, 43, 47, 62].includes(qNum) || [23, 41, 47].includes(cNum)) {
-      weaL4.push(`Quẻ hao tổn ${queLuuNien.name}->${queLuuNienMovingLine.changedHexagramName}`);
-      weaNeg += 1.8;
-    }
-    const weaL5: string[] = [];
-    if (hasHopBirth && weaL1.length > 0) { weaL5.push('Hợp trụ sinh (thu hút nguồn lực)'); weaPos += 1; }
-    if (isThuanHoa && weaL1.length > 0) { weaL5.push('Ngũ Vận thuận hóa'); weaPos += 0.8; }
-    if (tkdxBirthDay || tkdxBirthYear) { weaL5.push('TKĐX trụ sinh (dễ chi đột xuất)'); weaNeg += 1.5; }
-
-    const wealthDomain = makeDomain(
-      'Tài lộc & Đầu tư',
-      [
-        { hit: weaL1.length > 0, text: `Cung/Vận: ${weaL1.join(', ')}` },
-        { hit: weaL2.length > 0, text: `Cửa/Sát: ${weaL2.join(', ')}` },
-        { hit: weaL3.length > 0, text: `Toán/Ngũ Âm: ${weaL3.join(', ')}` },
-        { hit: weaL4.length > 0, text: `Quẻ: ${weaL4.join(', ')}` },
-        { hit: weaL5.length > 0, text: `Gốc–Năm: ${weaL5.join(', ')}` },
-      ],
-      weaPos,
-      weaNeg,
-      undefined,
-      (dir) =>
-        dir === 'Thuận lợi'
-          ? `Tài vận sáng: dễ tăng thu nhập, thu hồi vốn hoặc chốt thương vụ lợi nhuận cao (điểm rơi T${peakMonths.slice(0, 2).join(', T') || 'giữa năm'}).`
-          : dir === 'Bất lợi'
-            ? `Cảnh báo kẹt vốn / hao tài ngoài dự kiến hoặc đầu tư sai nhịp — khóa chặt rủi ro, tránh giải ngân lớn T${cautionMonths.slice(0, 2).join(', T') || 'tháng xấu'}.`
-            : `Dòng tiền vào–ra cùng lớn: có cơ hội kiếm tiền nhưng dễ thất thoát nếu mở rộng quá đà hoặc tin người hùn hạp.`,
-      (dir) => `${isLocMaGiaoTriYear ? 'Lộc Mã Giao Trì hiếm gặp; ' : ''}${toanShort}; cửa ${batMonAtThaiAtCung} nghiêng ${dir}.`,
-    );
-
-    // 3. Hôn nhân & Gia đạo
-    let lovPos = 0;
-    let lovNeg = 0;
-    const isSpousePalace = (cp: string) => cp === 'Thê Thiếp' || cp === 'Phu Quân';
-    const isFamilyPalace = (cp: string) => isSpousePalace(cp) || cp === 'Tử Tức' || cp === 'Phụ Mẫu';
-    const lovL1: string[] = [];
-    if (isSpousePalace(tieuVanCungPhu)) { lovL1.push(`Tiểu Vận nhập ${tieuVanCungPhu}`); lovPos += 1.5; }
-    else if (tieuVanCungPhu === 'Tử Tức' || tieuVanCungPhu === 'Phụ Mẫu') { lovL1.push(`Tiểu Vận chạm ${tieuVanCungPhu}`); lovPos += 0.8; }
-    if (isFamilyPalace(taiAtCungPhu)) {
-      lovL1.push(`Thái Ất năm đóng ${taiAtCungPhu}`);
-      if (monBad) lovNeg += 1.5; else lovPos += 1.2;
-    }
-    if (hanBachLucLonCungPhu === 'Tử Tức' && hanBachLucNhoCungPhu === 'Tử Tức') {
-      lovL1.push('Bách Lục lớn+nhỏ cùng kích Tử Tức');
-      lovPos += 0.8;
-    }
-    const lovL2: string[] = [];
-    if ((isFamilyPalace(tkCungPhu) || isFamilyPalace(ppCungPhu)) && (monBad || tkAtThaiAt || hasXungBirth)) {
-      lovL2.push(`${isFamilyPalace(tkCungPhu) ? `Thủy Kích tại ${tkCungPhu}` : `Phi Phù(tk) tại ${ppCungPhu}`}`);
-      lovNeg += 2;
-    } else if (isFamilyPalace(tkCungPhu)) {
-      lovL2.push(`Thủy Kích chạm ${tkCungPhu}`);
-      lovNeg += 1.2;
-    }
-    if (monGood && lovL1.length > 0) { lovL2.push(`Cửa ${batMonAtThaiAtCung} hòa khí`); lovPos += 1.2; }
-    if (monNeutral && lovL1.length > 0 && lovNeg === 0) { lovL2.push('Cửa Cảnh (vui vẻ/hiển lộ)'); lovPos += 0.8; }
-    if (monBad && lovL1.length > 0) { lovL2.push(`Cửa ${batMonAtThaiAtCung} gây căng thẳng`); lovNeg += 1.5; }
-    const lovL3: string[] = [];
-    if (nguAmToanChu === 'Vũ (Thủy)') {
-      lovL3.push('Ngũ Âm Vũ (hôn nhân/tình duyên)');
-      lovPos += 1.5;
-    } else if (nguAmToanChu === 'Cung (Thổ)' && lovL1.some((t) => t.includes('Phụ Mẫu'))) {
-      lovL3.push('Ngũ Âm Cung (cha mẹ)');
-      if (monBad) lovNeg += 1; else lovPos += 1;
-    }
-    const lovL4: string[] = [];
-    const goodLoveHex = [8, 11, 31, 32, 37, 53, 61];
-    const badLoveHex = [6, 12, 38, 44, 54];
-    if (goodLoveHex.includes(qNum) || [31, 37, 53, 61].includes(cNum)) {
-      lovL4.push(`Quẻ nhân duyên cát ${queLuuNien.name}->${queLuuNienMovingLine.changedHexagramName}`);
-      lovPos += isCorrect ? 2.5 : 1.8;
-    } else if (badLoveHex.includes(qNum) || [6, 38, 44].includes(cNum)) {
-      lovL4.push(`Quẻ bất hòa ${queLuuNien.name}->${queLuuNienMovingLine.changedHexagramName}`);
-      lovNeg += 2.2;
-    }
-    const lovL5: string[] = [];
-    if (hasHopBirth && lovL1.length > 0) { lovL5.push('Hợp trụ sinh (thuận duyên)'); lovPos += 1.2; }
-    if (tkdxBirthDay || (xungBirthDay && lovL1.length > 0)) { lovL5.push('Xung trụ Ngày (dễ va chạm tình cảm)'); lovNeg += 2; }
-    else if (phamThaiTue && lovL1.length > 0) { lovL5.push('Phạm Thái Tuế'); lovNeg += 1; }
-
-    const familySubPositive =
-      lovL1.some((t) => t.includes('Tử Tức')) && !isSpousePalace(tieuVanCungPhu)
-        ? 'tin vui con cái / mở rộng gia đình'
-        : 'hỷ tín tình cảm, tiến tới kết hôn hoặc gắn kết bền chặt vợ chồng';
-
-    const loveDomain = makeDomain(
-      'Hôn nhân & Gia đạo',
-      [
-        { hit: lovL1.length > 0, text: `Cung/Vận: ${lovL1.join(', ')}` },
-        { hit: lovL2.length > 0, text: `Cửa/Sát: ${lovL2.join(', ')}` },
-        { hit: lovL3.length > 0, text: `Toán/Ngũ Âm: ${lovL3.join(', ')}` },
-        { hit: lovL4.length > 0, text: `Quẻ: ${lovL4.join(', ')}` },
-        { hit: lovL5.length > 0, text: `Gốc–Năm: ${lovL5.join(', ')}` },
-      ],
-      lovPos,
-      lovNeg,
-      undefined,
-      (dir) =>
-        dir === 'Thuận lợi'
-          ? `Thiên về ${familySubPositive} (rõ nhất quanh T${peakMonths.slice(0, 2).join(', T') || 'giữa năm'}).`
-          : dir === 'Bất lợi'
-            ? `Căng thẳng quan điểm trong gia đạo / xa cách hoặc lo lắng cho người thân — tránh tranh cãi đỉnh điểm T${cautionMonths.slice(0, 2).join(', T') || 'tháng xấu'}.`
-            : `Vừa có bước tiến tình cảm/gia đình vừa phát sinh va chạm nhẹ: lắng nghe để giữ hòa khí thay vì tự ái.`,
-      (dir) =>
-        dir === 'Thuận lợi'
-          ? `Quẻ/Cung gia đạo cát và không bị TKĐX/Hung Môn đánh trực diện nên kịch bản hỷ tín thắng thế.`
-          : `Có xung sát/quẻ bất hòa hoặc Thủy Kích chạm cung người thân nên nghiêng về phòng ngừa căng thẳng.`,
-    );
-
-    // 4. Sức khỏe & Tai ách (ĐÃ KHỬ NHIỄU: chỉ cảnh báo khi hội tụ >= 2 tầng thực sự!)
-    let heaRisk = 0;
-    const heaL1: string[] = [];
-    if (isDc10Year) { heaL1.push('Mốc 10 năm Hạn Dương Cửu'); heaRisk += 2; }
-    if (isBl10Year) { heaL1.push('Mốc 10 năm Hạn Bách Lục'); heaRisk += 2; }
-    if (taiAtCungPhu === 'Tật Ách' || tieuVanCungPhu === 'Tật Ách' || daiHanCungPhu === 'Tật Ách') {
-      heaL1.push(`Vận hạn nhập Tật Ách (${[taiAtCungPhu === 'Tật Ách' ? 'Thái Ất' : '', tieuVanCungPhu === 'Tật Ách' ? 'Tiểu Vận' : '', daiHanCungPhu === 'Tật Ách' ? 'Đại Hạn' : ''].filter(Boolean).join('/')})`);
-      heaRisk += 2;
-    }
-    if (hanDuongCuuNhoCungPhu === 'Tật Ách' || hanBachLucNhoCungPhu === 'Tật Ách') {
-      heaL1.push('Hạn nhỏ Dương Cửu/Bách Lục chạm Tật Ách');
-      heaRisk += 1.5;
-    } else if (hanDuongCuuNhoPalaceId === hanBachLucNhoPalaceId && (hanDuongCuuNhoPalaceId === ctx.menhCung || hanDuongCuuNhoPalaceId === ctx.thanCung)) {
-      heaL1.push('Hai hạn nhỏ trùng nhau tại Mệnh/Thân');
-      heaRisk += 1.8;
-    }
-    const heaL2: string[] = [];
-    if (tkCungPhu === 'Tật Ách' || ppCungPhu === 'Tật Ách') {
-      heaL2.push(`${tkCungPhu === 'Tật Ách' ? 'Thủy Kích' : 'Phi Phù(tk)'} đóng Tật Ách`);
-      heaRisk += tkCungPhu === 'Tật Ách' ? 2.2 : 1.3;
-    } else if (tkCungPhu === 'Mệnh' && (monBad || tkAtThaiAt)) {
-      heaL2.push('Thủy Kích đóng Mệnh kèm sát khí');
-      heaRisk += 1.8;
-    }
-    if (['Tử', 'Thương', 'Kinh'].includes(batMonAtThaiAtCung)) {
-      heaL2.push(`Cửa ${batMonAtThaiAtCung}`);
-      heaRisk += 1.3;
-    }
-    if (tuQuachCoDoNam) { heaL2.push('Tứ Quách Cố Đổ'); heaRisk += 1.5; }
-    const heaL3: string[] = [];
-    if (nguAmToanChu === 'Thương (Kim)') {
-      heaL3.push('Ngũ Âm Thương (tai nạn/phẫu thuật)');
-      heaRisk += 1.8;
-    } else if (nguAmToanChu === 'Giốc (Mộc)') {
-      heaL3.push('Ngũ Âm Giốc (dịch tễ/bệnh dịch/tang chế — tr.207)');
-      heaRisk += 1.6;
-    }
-    const heaL4: string[] = [];
-    if ([3, 23, 28, 29, 36, 39, 47, 62].includes(qNum) || [23, 28, 29, 36, 47].includes(cNum)) {
-      heaL4.push(`Quẻ gian nguy ${queLuuNien.name}->${queLuuNienMovingLine.changedHexagramName}${!isCorrect ? ' (Thất vị)' : ''}`);
-      heaRisk += !isCorrect ? 1.8 : 1.2;
-    }
-    const heaL5: string[] = [];
-    if (tkdxBirthDay) { heaL5.push('TKĐX trụ Ngày (đánh trực diện bản thân)'); heaRisk += 2.5; }
-    else if (tkdxBirthYear) { heaL5.push('TKĐX trụ Năm'); heaRisk += 1.8; }
-    if (isThienHinh) { heaL5.push('Ngũ Vận Thiên Hình'); heaRisk += 1.5; }
-    if (ctx.natalThaiAtCung && this.getOppositePalace(thaiAtNamCung) === ctx.natalThaiAtCung) {
-      heaL5.push('Thái Ất năm đối xung gốc');
-      heaRisk += 1.2;
-    }
-    const heaLayersCount = [heaL1, heaL2, heaL3, heaL4, heaL5].filter((a) => a.length > 0).length;
-    const healthDanger = heaLayersCount >= 2 || tkdxBirthDay || (isDc10Year && isBl10Year);
-    const healthSevere = heaLayersCount >= 3 || (tkdxBirthDay && heaLayersCount >= 2) || (isDc10Year && isBl10Year);
-
-    const healthDomain = makeDomain(
-      'Sức khỏe & Tai ách',
-      [
-        { hit: heaL1.length > 0, text: `Cung/Hạn: ${heaL1.join(', ')}` },
-        { hit: heaL2.length > 0, text: `Cửa/Sát: ${heaL2.join(', ')}` },
-        { hit: heaL3.length > 0, text: `Ngũ Âm: ${heaL3.join(', ')}` },
-        { hit: heaL4.length > 0, text: `Quẻ: ${heaL4.join(', ')}` },
-        { hit: heaL5.length > 0, text: `Gốc–Năm: ${heaL5.join(', ')}` },
-      ],
-      healthDanger ? 0 : 1.5,
-      healthDanger ? heaRisk : 0,
-      healthDanger ? 'Bất lợi' : 'Thuận lợi',
-      (dir) =>
-        dir === 'Bất lợi'
-          ? `Tăng rủi ro sức khỏe/va chạm (${healthOrganRisk}) — tầm soát sớm và đặc biệt cẩn trọng T${cautionMonths.slice(0, 2).join(', T') || 'tháng xấu'}.`
-          : `Ít tín hiệu tai ách lớn (${heaLayersCount}/5 tầng), chỉ cần dưỡng sức theo tạng phủ năm ${yearCan}.`,
-      (dir) =>
-        dir === 'Bất lợi'
-          ? `Hội tụ ${heaLayersCount}/5 tầng cảnh báo sức khỏe thực chất (đã lọc bỏ nhiễu hạn nhỏ đơn lẻ).`
-          : `Không đủ ngưỡng hội tụ cảnh báo (>=2 tầng), nền sức khỏe tương đối yên.`,
-    );
-
-    // 5. Điền trạch & Di chuyển (chỉ dùng Chủy cho bất động sản, KHÔNG lẫn Giốc!)
-    let movPos = 0;
-    let movNeg = 0;
-    const movL1: string[] = [];
-    if (taiAtCungPhu === 'Điền Trạch') { movL1.push('Thái Ất năm đóng Điền Trạch'); if (monBad) movNeg += 1.5; else movPos += 1.5; }
-    if (tieuVanCungPhu === 'Điền Trạch') { movL1.push('Tiểu Vận tại Điền Trạch'); if (monBad) movNeg += 1; else movPos += 1.5; }
-    if (daiHanCungPhu === 'Điền Trạch') { movL1.push('Đại Hạn tại Điền Trạch'); movPos += 1; }
-    if (duCoNam.daiDuCung === ctx.menhCung || duCoNam.tieuDuCung === ctx.menhCung || duCoNam.daiDuCung === ctx.thanCung) {
-      movL1.push('Đại/Tiểu Du động Mệnh/Thân');
-      movPos += 0.8; movNeg += 0.5;
-    }
-    const movL2: string[] = [];
-    if (tkCungPhu === 'Điền Trạch' || ppCungPhu === 'Điền Trạch') {
-      movL2.push(`${tkCungPhu === 'Điền Trạch' ? 'Thủy Kích' : 'Phi Phù(tk)'} đóng Điền Trạch`);
-      movNeg += 1.8;
-    }
-    if (monGood && movL1.length > 0) { movL2.push(`Cửa ${batMonAtThaiAtCung} thuận an cư`); movPos += 1.2; }
-    if (monBad && movL1.length > 0) { movL2.push(`Cửa ${batMonAtThaiAtCung} dễ trục trặc sửa chữa/giấy tờ`); movNeg += 1.5; }
-    const movL3: string[] = [];
-    if (nguAmToanChu === 'Chủy (Hỏa)') {
-      movL3.push('Ngũ Âm Chủy (gia trạch/bất động sản/hợp đồng)');
-      if (toanAnalysisNam.chuHoa) movPos += 1.5; else movNeg += 1;
-    }
-    const movL4: string[] = [];
-    const settleHex = [2, 46, 53, 63];
-    const travelHex = [56, 59];
-    if (settleHex.includes(qNum) || [46, 53].includes(cNum)) {
-      movL4.push(`Quẻ an cư/tăng sản ${queLuuNien.name}->${queLuuNienMovingLine.changedHexagramName}`);
-      movPos += 1.8;
-    } else if (travelHex.includes(qNum) || travelHex.includes(cNum)) {
-      movL4.push(`Quẻ dịch chuyển ${queLuuNien.name}->${queLuuNienMovingLine.changedHexagramName}`);
-      movPos += 0.8; movNeg += 1;
-    }
-    const movL5: string[] = [];
-    if (xungBirthYear || xungBirthDay) { movL5.push('Lục Xung trụ sinh (tăng xu hướng đi xa/chuyển chỗ)'); movNeg += 1; }
-    if (hasHopBirth && movL1.length > 0) { movL5.push('Hợp trụ sinh (dễ ổn định tài sản)'); movPos += 1; }
-
-    const propertyDomain = makeDomain(
-      'Điền trạch & Di chuyển',
-      [
-        { hit: movL1.length > 0, text: `Cung/Du tinh: ${movL1.join(', ')}` },
-        { hit: movL2.length > 0, text: `Cửa/Sát: ${movL2.join(', ')}` },
-        { hit: movL3.length > 0, text: `Ngũ Âm: ${movL3.join(', ')}` },
-        { hit: movL4.length > 0, text: `Quẻ: ${movL4.join(', ')}` },
-        { hit: movL5.length > 0, text: `Gốc–Năm: ${movL5.join(', ')}` },
-      ],
-      movPos,
-      movNeg,
-      undefined,
-      (dir) =>
-        dir === 'Thuận lợi'
-          ? `Thuận lợi mua bán nhà đất, tu sửa cơ ngơi hoặc nhận bàn giao tài sản cố định (chốt tốt nhất T${peakMonths.slice(0, 2).join(', T') || 'giữa năm'}).`
-          : dir === 'Bất lợi'
-            ? `Dễ phải chuyển chỗ ở/làm việc bất đắc dĩ hoặc tốn kém, vướng giấy tờ nhà đất (cẩn trọng T${cautionMonths.slice(0, 2).join(', T') || 'tháng xấu'}).`
-            : `Có giao dịch/thay đổi nơi ở lớn nhưng đi kèm chi phí hoặc thủ tục kéo dài — rà kỹ pháp lý trước khi xuống tiền.`,
-      (dir) => `Dựa trên Điền Trạch + Du tinh + Ngũ Âm Chủy (đã tách riêng khỏi Giốc/dịch tễ) nên nghiêng về ${dir}.`,
-    );
-
-    // 6. Pháp lý & Thị phi
-    let legRisk = 0;
-    const legL1: string[] = [];
-    if (tkCungPhu === 'Nô Bộc' || tkCungPhu === 'Huynh Đệ') {
-      legL1.push(`Thủy Kích đóng ${tkCungPhu}`);
-      legRisk += 1.8;
-    }
-    if (ppCungPhu === 'Quan Lộc' || ppCungPhu === 'Tài Bạch') {
-      legL1.push(`Phi Phù(tk) đóng ${ppCungPhu}`);
-      legRisk += 1.1;
-    }
-    if (tieuVanCungPhu === 'Nô Bộc' || tieuVanCungPhu === 'Huynh Đệ') {
-      legL1.push(`Tiểu Vận tại ${tieuVanCungPhu}`);
-      if (monBad || hasXungBirth) legRisk += 1.5;
-    }
-    const legL2: string[] = [];
-    if (nhiMucDau) { legL2.push(`Nhị Mục Đồng Cung (${nhiMucChuWins ? 'Chủ thắng' : nhiMucKhachWins ? 'Khách thắng' : 'Gián thần'})`); legRisk += 2.5; }
-    if (tkAtThaiAt) { legL2.push('Thủy Kích Yểm Thái Ất'); legRisk += 2.5; }
-    if (tuQuachCoDoNam) { legL2.push('Tứ Quách Cố Đổ'); legRisk += 1.4; }
-    if (theThucNam.some((t) => t.startsWith('Đề Cách'))) { legL2.push('Đề Cách (nghẽn thủ tục)'); legRisk += 1.2; }
-    const legL3: string[] = [];
-    if (nguAmToanChu === 'Thương (Kim)') { legL3.push('Ngũ Âm Thương (kiện tụng/tranh chấp)'); legRisk += 1.8; }
-    else if (nguAmToanChu === 'Chủy (Hỏa)' && (nhiMucDau || tkAtThaiAt || legL1.length > 0)) {
-      legL3.push('Ngũ Âm Chủy (văn tự/hợp đồng) kèm sát khí');
-      legRisk += 1.2;
-    }
-    if (!toanAnalysisNam.chuHoa && (nhiMucDau || tkAtThaiAt || legL1.length > 0)) {
-      legL3.push(`Chủ Toán ${chuToanNam} bất hòa`);
-      legRisk += 0.9;
-    }
-    const legL4: string[] = [];
-    if ([6, 10, 21, 38, 43, 47].includes(qNum) || [6, 21, 38, 47].includes(cNum)) {
-      legL4.push(`Quẻ tranh chấp ${queLuuNien.name}->${queLuuNienMovingLine.changedHexagramName}`);
-      legRisk += !isCorrect ? 2 : 1.3;
-    }
-    const legL5: string[] = [];
-    if (tkdxBirthDay || tkdxBirthYear) { legL5.push('TKĐX trụ sinh'); legRisk += 1.6; }
-    if (phamThaiTue) { legL5.push('Phạm Thái Tuế'); legRisk += 0.8; }
-    if (ctx.natalThaiAtCung && this.getOppositePalace(thaiAtNamCung) === ctx.natalThaiAtCung) {
-      legL5.push('Thái Ất năm đối xung gốc');
-      legRisk += 1.1;
-    }
-    const legLayersCount = [legL1, legL2, legL3, legL4, legL5].filter((a) => a.length > 0).length;
-    const legalDanger = legLayersCount >= 2 || nhiMucDau || tkAtThaiAt;
-    const legalDir: 'Thuận lợi' | 'Bất lợi' | 'Hai mặt' =
-      !legalDanger ? 'Thuận lợi' : nhiMucChuWins && toanAnalysisNam.chuHoa ? 'Hai mặt' : 'Bất lợi';
-
-    const legalDomain = makeDomain(
-      'Pháp lý & Thị phi',
-      [
-        { hit: legL1.length > 0, text: `Cung/Vận: ${legL1.join(', ')}` },
-        { hit: legL2.length > 0, text: `Thể thức: ${legL2.join(', ')}` },
-        { hit: legL3.length > 0, text: `Toán/Ngũ Âm: ${legL3.join(', ')}` },
-        { hit: legL4.length > 0, text: `Quẻ: ${legL4.join(', ')}` },
-        { hit: legL5.length > 0, text: `Gốc–Năm: ${legL5.join(', ')}` },
-      ],
-      legalDanger ? (nhiMucChuWins ? 1.5 : 0) : 1.5,
-      legalDanger ? legRisk : 0,
-      legalDir,
-      (dir) =>
-        dir === 'Bất lợi'
-          ? `Rủi ro tranh chấp hợp đồng, sai sót giấy tờ hoặc tiểu nhân/đối tác gây hao tài (${thuyKichYearOmen.split(';')[0]}) — phòng chặt T${cautionMonths.slice(0, 2).join(', T') || 'tháng xấu'}.`
-          : dir === 'Hai mặt'
-            ? `Có va chạm/tranh chấp trực diện nhưng thế Chủ chiếm ưu thế (Nhị Mục cung ${nhiMucBietSo}, Toán Hòa): đi đường chính thống dễ thắng thế.`
-            : `Ít rủi ro kiện tụng nghiêm trọng (${legLayersCount}/5 tầng), chỉ cần minh bạch sổ sách thường kỳ.`,
-      (dir) =>
-        dir === 'Bất lợi'
-          ? `Hội tụ ${legLayersCount}/5 tầng thị phi/sát thể (${nhiMucKhachWins ? 'Khách thắng Chủ bại' : 'Chủ thế dễ bị động'}).`
-          : dir === 'Hai mặt'
-            ? `Nhị Mục cung ${nhiMucBietSo} lợi Chủ kèm Chủ Toán Hòa nên dù đấu vẫn có cửa thắng.`
-            : `Không có Nhị Mục Đấu / Yểm Thái Ất hay hội tụ >=2 tầng pháp lý.`,
-    );
-
-    const domainRankings = [
-      careerDomain,
-      wealthDomain,
-      loveDomain,
-      healthDomain,
-      propertyDomain,
-      legalDomain,
-    ].sort(
-      (a, b) =>
-        b.probabilityPct - a.probabilityPct ||
-        b.layersHit - a.layersHit ||
-        Math.abs(b.netPolarity) - Math.abs(a.netPolarity),
-    );
-
-    const top1 = domainRankings[0];
-    const top2 = domainRankings[1];
-    const topScenarioSummary = `#1 ${top1.domain} [${top1.direction}] ${top1.probabilityPct}% (${top1.layersHit}/5 tầng) — ${top1.primaryScenario} | #2 ${top2.domain} [${top2.direction}] ${top2.probabilityPct}% (${top2.layersHit}/5 tầng)`;
-
-    // =========================================================================
-    // HỘI TỤ TÍN HIỆU ĐỒNG BỘ VỚI domainRankings (KHÔNG TỰ MÂU THUẪN CÁT–HUNG)
-    // =========================================================================
-    const convergedSignals: ThaiAtAnnualEventSignal[] = [];
 
     if (isLocMaGiaoTriYear || isPhiLocMilestone || isPhiMaMilestone) {
       const targetPalace = phiLocHit?.palaceId || phiMaHit?.palaceId || phiLocPalaceId;
@@ -2238,107 +1476,142 @@ export class ThaiAtEngine {
           : `${isPhiLocMilestone ? 'Chuyển mốc Phi Lộc' : 'Chuyển mốc Phi Mã'} tại cung ${getPalaceName(targetPalace)} (${cp})`,
         cause: `Năm ${targetYear} (${age} tuổi âm) đúng kỳ ${isLocMaGiaoTriYear ? 'Lộc Mã hội tụ' : 'Phi Lộc / Phi Mã chuyển cung'}, phối Lộc Chủ ${ctx.phiLocMaInfo.locChu}.`,
         concretePrediction: isLocMaGiaoTriYear
-          ? 'Điểm rơi rất cao về bứt phá tài chính, thăng tiến hoặc chốt thương vụ lớn.'
-          : 'Mở chu kỳ 10 năm mới về thu nhập, vai trò công việc hoặc dịch chuyển thăng tiến.',
+          ? 'Năm bùng nổ lớn về tiền bạc, thăng tiến chức vụ hoặc ký kết thương vụ trọng đại thay đổi đẳng cấp tài chính.'
+          : 'Có cơ hội tăng thu nhập đột phá, mở rộng nguồn thu mới, thay đổi chức danh hoặc dịch chuyển công tác theo hướng thăng tiến.',
       });
     }
 
     if (taiAtCungPhu && CUNG_PHU_EVENT_TEMPLATES[taiAtCungPhu]) {
       const tpl = CUNG_PHU_EVENT_TEMPLATES[taiAtCungPhu];
-      const domainMatch = domainRankings.find((d) => d.domain === tpl.category);
-      const isGood = domainMatch ? domainMatch.direction === 'Thuận lợi' : (monGood && !tuQuachCoDoNam && !tkAtThaiAt);
+      const isGood = monGood && !tuQuachCoDoNam && thuyKichNamCung !== thaiAtNamCung;
       convergedSignals.push({
         category: tpl.category,
-        severity: isGood ? (monGood ? 'Đại Cát' : 'Cát') : monBad || tkAtThaiAt ? 'Cảnh Báo' : 'Trung Bình',
+        severity: isGood ? 'Đại Cát' : monBad || thuyKichNamCung === thaiAtNamCung ? 'Cảnh Báo' : 'Trung Bình',
         title: `Thái Ất Lưu Niên đóng cung ${taiAtCungPhu} (${getPalaceName(thaiAtNamCung)}) gặp cửa ${batMonAtThaiAtCung}`,
-        cause: `Cục năm ${cuc} đưa Thái Ất chiếu cung ${taiAtCungPhu} với Chủ Toán ${chuToanNam} (${nguAmToanChu}).`,
+        cause: `Cục năm ${cuc} đưa Thái Ất chiếu thẳng cung ${taiAtCungPhu} bản mệnh với Chủ Toán ${chuToanNam} (${nguAmToanChu}).`,
         concretePrediction: isGood ? tpl.cat : tpl.hung,
       });
     }
 
+    // 2. Thủy Kích / Phi Phù / Dương Cửu / Bách Lục / Thiên Khắc Địa Xung -> Sức khỏe & Pháp lý
+    const tkCungPhu = getCungPhu(thuyKichNamCung);
+    const ppCungPhu = getCungPhu(phiPhuNamCung);
+    const healthDanger =
+      isDuongCuuMilestone ||
+      isBachLucMilestone ||
+      tkdxBirthDay ||
+      tkdxBirthYear ||
+      tkCungPhu === 'Tật Ách' ||
+      tkCungPhu === 'Mệnh' ||
+      ppCungPhu === 'Tật Ách' ||
+      hanDuongCuuNhoPalaceId === ctx.menhCung ||
+      hanBachLucNhoPalaceId === ctx.menhCung ||
+      nguVanLucKhiNam.vanKhiRelation.includes('Thiên Hình');
+
     if (healthDanger) {
+      const causes: string[] = [];
+      if (isDuongCuuMilestone) causes.push(`Hạn Dương Cửu chạm mốc (${age}t)`);
+      if (isBachLucMilestone) causes.push(`Hạn Bách Lục chạm mốc (${age}t)`);
+      if (tkdxBirthYear || tkdxBirthDay) causes.push(`Năm ${yearGanZhi} Thiên Khắc Địa Xung với trụ sinh`);
+      if (tkCungPhu) causes.push(`Thủy Kích năm tại cung ${tkCungPhu}`);
+      if (ppCungPhu === 'Tật Ách') causes.push(`Phi Phù nhập Tật Ách`);
+      if (nguVanLucKhiNam.vanKhiRelation.includes('Thiên Hình')) causes.push(`Ngũ Vận Lục Khí phạm Thiên Hình`);
+
+      const severe =
+        (isDuongCuuMilestone && isBachLucMilestone) ||
+        tkdxBirthDay ||
+        (tuQuachCoDoNam && (tkCungPhu === 'Tật Ách' || ppCungPhu === 'Tật Ách'));
+
       convergedSignals.push({
         category: 'Sức khỏe & Tai ách',
-        severity: healthSevere ? 'Đại Hung' : 'Cảnh Báo',
-        title: `Cảnh báo Sức khỏe / Tai ách năm ${yearGanZhi} (${age} tuổi — ${heaLayersCount}/5 tầng)`,
-        cause: healthDomain.evidence.join(' + '),
-        concretePrediction: healthDomain.primaryScenario,
+        severity: severe ? 'Đại Hung' : 'Cảnh Báo',
+        title: `Cảnh báo Sức khỏe / Tai ách năm ${yearGanZhi} (${age} tuổi)`,
+        cause: causes.join(' + '),
+        concretePrediction: `${healthOrganRisk} Cần kiểm tra sức khỏe định kỳ từ đầu năm, thận trọng khi đi lại xa, tránh mổ xẻ hoặc lao lực quá độ.`,
       });
     }
 
-    if (legalDanger) {
+    if (
+      vanXuongNamCung === thuyKichNamCung ||
+      thuyKichNamCung === thaiAtNamCung ||
+      nguAmToanChu === 'Thương (Kim)' ||
+      tkCungPhu === 'Nô Bộc' ||
+      tkCungPhu === 'Huynh Đệ' ||
+      ppCungPhu === 'Quan Lộc' ||
+      ppCungPhu === 'Tài Bạch'
+    ) {
       convergedSignals.push({
         category: 'Pháp lý & Thị phi',
-        severity: tkAtThaiAt || nhiMucKhachWins ? 'Đại Hung' : 'Cảnh Báo',
-        title: `Thị phi / Pháp lý (${nguAmToanChu} — ${legLayersCount}/5 tầng)`,
-        cause: `${thuyKichYearOmen} Phi Phù(tk): ${getPalaceName(phiPhuNamCung)}${ppCungPhu ? ` (${ppCungPhu})` : ''}; Thủy Kích: ${getPalaceName(thuyKichNamCung)}${tkCungPhu ? ` (${tkCungPhu})` : ''}.`,
-        concretePrediction: legalDomain.primaryScenario,
+        severity: thuyKichNamCung === thaiAtNamCung || vanXuongNamCung === thuyKichNamCung ? 'Đại Hung' : 'Cảnh Báo',
+        title: `Thị phi / Tranh chấp & Hao tài (${nguAmToanChu})`,
+        cause: `${thuyKichYearOmen} Phi Phù đóng ${getPalaceName(phiPhuNamCung)}${ppCungPhu ? ` (${ppCungPhu})` : ''}; Thủy Kích đóng ${getPalaceName(thuyKichNamCung)}${tkCungPhu ? ` (${tkCungPhu})` : ''}.`,
+        concretePrediction:
+          'Đề phòng tranh chấp hợp đồng, sai sót giấy tờ tài chính, tiểu nhân gièm pha hoặc mất tiền do bảo lãnh/hùn hạp thiếu minh bạch.',
       });
     }
 
+    // 3. Đại Hạn & Tiểu Vận chồng lên Cung Phụ
     if (CUNG_PHU_EVENT_TEMPLATES[tieuVanCungPhu]) {
       const tpl = CUNG_PHU_EVENT_TEMPLATES[tieuVanCungPhu];
-      const domainMatch = domainRankings.find((d) => d.domain === tpl.category);
-      const tvGood = domainMatch
-        ? domainMatch.direction === 'Thuận lợi'
-        : monGood || (monNeutral && !hasXungBirth && tkCungPhu !== tieuVanCungPhu && !tuQuachCoDoNam);
+      const tvGood = monGood && !xungBirthYear && !xungBirthDay;
       convergedSignals.push({
         category: tpl.category,
-        severity: tvGood ? 'Cát' : hasXungBirth || phamThaiTue || monBad ? 'Cảnh Báo' : 'Trung Bình',
+        severity: tvGood ? 'Cát' : xungBirthYear || xungBirthDay || phamThaiTue ? 'Cảnh Báo' : 'Trung Bình',
         title: `Tiểu Vận nhập cung ${tieuVanCungPhu} (${getPalaceName(tieuVanPalaceId)}) • Đại Hạn ${daiHanCungPhu}`,
-        cause: `Tiểu Vận ${age}t tại ${getPalaceName(tieuVanPalaceId)} (${tieuVanCungPhu}), Đại Hạn ở ${getPalaceName(daiHanPalaceId)} (${daiHanCungPhu})${pillarRelations.length ? `; ${pillarRelations.join(', ')}` : ''}.`,
-        concretePrediction: domainMatch && domainMatch.direction === 'Hai mặt' ? domainMatch.primaryScenario : tvGood ? tpl.cat : tpl.hung,
+        cause: `Tiểu Vận ${age} tuổi đóng ${getPalaceName(tieuVanPalaceId)} (${tieuVanCungPhu}), Đại Hạn ở ${getPalaceName(daiHanPalaceId)} (${daiHanCungPhu})${xungBirthYear || xungBirthDay ? '; năm Lục Xung trụ sinh' : ''}.`,
+        concretePrediction: tvGood ? tpl.cat : tpl.hung,
       });
     }
 
+    // 4. Ngũ Âm Toán Chủ & Quẻ Lưu Niên
     const nguAmInfo = NGU_AM_TOAN_MEANINGS[nguAmToanChu];
     if (nguAmInfo) {
-      const nguAmCat: ThaiAtDomainKey =
-        nguAmToanChu === 'Vũ (Thủy)'
-          ? 'Hôn nhân & Gia đạo'
-          : nguAmToanChu === 'Chủy (Hỏa)'
-            ? 'Điền trạch & Di chuyển'
-            : nguAmToanChu === 'Thương (Kim)' || nguAmToanChu === 'Giốc (Mộc)'
-              ? 'Sức khỏe & Tai ách'
-              : 'Sự nghiệp & Công danh';
-      const domainMatch = domainRankings.find((d) => d.domain === nguAmCat);
       convergedSignals.push({
-        category: nguAmCat,
+        category:
+          nguAmToanChu === 'Vũ (Thủy)'
+            ? 'Hôn nhân & Gia đạo'
+            : nguAmToanChu === 'Chủy (Hỏa)'
+              ? 'Điền trạch & Di chuyển'
+              : nguAmToanChu === 'Thương (Kim)'
+                ? 'Sức khỏe & Tai ách'
+                : nguAmToanChu === 'Giốc (Mộc)'
+                  ? 'Điền trạch & Di chuyển'
+                  : 'Sự nghiệp & Công danh',
         severity: toanAnalysisNam.chuHoa && monGood ? 'Cát' : 'Trung Bình',
-        title: `Quẻ ${queLuuNien.name} động ${queLuuNienMovingLine.lineLabel} (${isCorrect ? 'Đắc vị' : 'Thất vị'}) hóa ${queLuuNienMovingLine.changedHexagramName}`,
-        cause: `Chủ Toán ${chuToanNam} âm ${nguAmToanChu} (${nguAmInfo.domain}). ${queLuuNienMovingLine.timingMeaning}`,
-        concretePrediction: `${domainMatch ? domainMatch.primaryScenario + ' ' : ''}${nguAmInfo.concreteRisk} Chiều biến hóa theo ${queLuuNienMovingLine.changedHexagramName}: ${queLuuNienMovingLine.changedHexagramMeaning}`,
+        title: `Quẻ ${queLuuNien.name} động ${queLuuNienMovingLine.lineLabel} hóa ${queLuuNienMovingLine.changedHexagramName}`,
+        cause: `Chủ Toán ${chuToanNam} thuộc âm ${nguAmToanChu} (${nguAmInfo.domain}). ${queLuuNienMovingLine.timingMeaning}`,
+        concretePrediction: `${nguAmInfo.concreteRisk} Trọng tâm chuyển biến theo quẻ biến ${queLuuNienMovingLine.changedHexagramName}: ${queLuuNienMovingLine.changedHexagramMeaning}`,
       });
     }
 
-    // Điểm tổng thể có độ phân hóa rõ ràng theo trọng số domain + cờ chính
+    // Tính tháng đỉnh cao & tháng cẩn trọng trong năm
+    const monthly = this.calcMonthlyForecasts(queLuuNien.number, targetYear, kyDu, batMonMapNam);
+    const peakMonths = monthly
+      .filter((m) => m.luckTag === 'Đại Cát' || m.luckTag === 'Thuận Lợi')
+      .map((m) => m.month);
+    const cautionMonths = monthly
+      .filter((m) => m.luckTag === 'Bất Lợi' || m.luckTag === 'Cẩn Trọng')
+      .map((m) => m.month);
+
     let netScore = 0;
-    if (batMonAtThaiAtCung === 'Khai' || batMonAtThaiAtCung === 'Sinh') netScore += 2.5;
-    else if (batMonAtThaiAtCung === 'Hưu') netScore += 1.5;
-    else if (monBad) netScore -= 2.2;
-    if (toanAnalysisNam.chuHoa) netScore += 1.2;
-    if (tuQuachCoDoNam) netScore -= 2.2;
-    if (isLocMaGiaoTriYear) netScore += 3.5;
-    else if (isPhiLocMilestone || isPhiMaMilestone) netScore += 2;
-    if (healthSevere) netScore -= 3;
-    else if (healthDanger) netScore -= 1.8;
-    if (legalDanger) netScore -= nhiMucChuWins ? 0.5 : 1.5;
-    if (hasHopBirth) netScore += 1;
-    if (tkdxBirthDay || tkdxBirthYear) netScore -= 2;
-    else if (xungBirthYear || xungBirthDay || phamThaiTue) netScore -= 1;
-    if (top1.direction === 'Thuận lợi' && top1.layersHit >= 3) netScore += 2;
-    if (top1.direction === 'Bất lợi' && top1.layersHit >= 3) netScore -= 2;
-    const convergenceScore = Math.round(netScore * 10) / 10;
+    if (monGood) netScore += 2;
+    if (monBad) netScore -= 2;
+    if (toanAnalysisNam.chuHoa) netScore += 1;
+    if (tuQuachCoDoNam) netScore -= 2;
+    if (isLocMaGiaoTriYear) netScore += 3;
+    if (isPhiLocMilestone || isPhiMaMilestone) netScore += 2;
+    if (healthDanger) netScore -= 2;
+    if (xungBirthYear || xungBirthDay || phamThaiTue) netScore -= 1;
 
     let yearRating: ThaiAtAnnualPrediction['yearRating'] = 'Bình Hòa';
-    if (convergenceScore >= 4) yearRating = 'Đại Vượng';
-    else if (convergenceScore >= 1.8) yearRating = 'Hanh Thông';
-    else if (convergenceScore <= -4) yearRating = 'Hung Hiểm';
-    else if (convergenceScore <= -1.5) yearRating = 'Biến Động';
+    if (netScore >= 4) yearRating = 'Đại Vượng';
+    else if (netScore >= 2) yearRating = 'Hanh Thông';
+    else if (netScore <= -4) yearRating = 'Hung Hiểm';
+    else if (netScore <= -1) yearRating = 'Biến Động';
 
-    const peakText = peakMonths.length > 0 ? `Top tháng thuận: T${peakMonths.join(', T')} ÂL` : 'Tiến bước đều giữa năm';
-    const cautionText = cautionMonths.length > 0 ? `Top tháng rủi ro: T${cautionMonths.join(', T')} ÂL` : 'Ít tháng xung sát mạnh';
-    const keySummary = `Năm ${targetYear} (${yearGanZhi}, ${age}t) [${yearRating} | ${convergenceScore > 0 ? '+' : ''}${convergenceScore}]: ${topScenarioSummary}. ${peakText}. ${cautionText}.`;
+    const peakText = peakMonths.length > 0 ? `Tháng tốt nhất: tháng ${peakMonths.slice(0, 4).join(', ')} ÂL` : 'Tiến bước ổn định giữa năm';
+    const cautionText = cautionMonths.length > 0 ? `Tháng cẩn trọng: tháng ${cautionMonths.slice(0, 4).join(', ')} ÂL` : 'Ít xung sát lớn';
+    const keySummary = `Năm ${targetYear} (${yearGanZhi}, ${age} tuổi) đánh giá ${yearRating}. Quẻ ${queLuuNien.name} động hào ${queLuuNienMovingLine.lineNumber} biến ${queLuuNienMovingLine.changedHexagramName}; Tiểu Vận tại ${tieuVanCungPhu}, cửa ${batMonAtThaiAtCung}. ${peakText}. ${cautionText}.`;
 
     return {
       year: targetYear,
@@ -2358,18 +1631,12 @@ export class ThaiAtEngine {
       chuToanNam,
       khachToanNam,
       dinhToanNam,
-      chuNature: toanAnalysisNam.chuNature,
-      khachNature: toanAnalysisNam.khachNature,
-      toanWinnerSummary: toanAnalysisNam.winnerSummary,
-      tamTaiWarnings: toanAnalysisNam.tamTaiWarnings,
       nguAmToanChu,
       nguAmMeaning,
       theThucNam,
       tuQuachCoDoNam,
       batMonTrucSuNam,
       batMonAtThaiAtCung,
-      natalThaiAtRelation,
-      pillarRelations,
       daiHanPalaceId,
       daiHanCungPhu,
       tieuVanPalaceId,
@@ -2396,9 +1663,6 @@ export class ThaiAtEngine {
       healthOrganRisk,
       thuyKichYearOmen,
       convergedSignals,
-      domainRankings,
-      topScenarioSummary,
-      convergenceScore,
       yearRating,
       keySummary,
       peakMonths,
@@ -2407,7 +1671,7 @@ export class ThaiAtEngine {
   }
 
   /**
-   * Quét toàn bộ cuộc đời (tuổi 18..80) dựa trên bộ chấm điểm hội tụ 5 tầng của analyzeAnnualYear
+   * Quét toàn bộ cuộc đời (tuổi 18..82) để tìm các NĂM TRỌNG ĐẠI hội tụ đa lớp Thái Ất Thần Kinh
    */
   static calcLifetimeMilestones(
     ctx: Parameters<typeof ThaiAtEngine.analyzeAnnualYear>[1],
@@ -2416,127 +1680,116 @@ export class ThaiAtEngine {
     for (let age = 18; age <= 80; age++) {
       const yr = ctx.birthLunarYear + age - 1;
       const pred = this.analyzeAnnualYear(yr, ctx);
-      const ranks = pred.domainRankings || [];
-      const findDomain = (k: ThaiAtDomainKey) => ranks.find((d) => d.domain === k);
 
       // 1. Đỉnh Cao Tài Lộc & Công Danh
-      const car = findDomain('Sự nghiệp & Công danh');
-      const wea = findDomain('Tài lộc & Đầu tư');
-      const bestPos = [car, wea]
-        .filter((d): d is ThaiAtDomainAssessment => Boolean(d && d.direction === 'Thuận lợi' && d.layersHit >= 3))
-        .sort((a, b) => b.probabilityPct - a.probabilityPct || b.netPolarity - a.netPolarity)[0];
-      if (bestPos) {
+      let wealthCareerScore = 0;
+      const wcTriggers: string[] = [];
+      if (pred.isLocMaGiaoTriYear) { wealthCareerScore += 5; wcTriggers.push('Lộc Mã Giao Trì'); }
+      if (pred.isPhiLocMilestone) { wealthCareerScore += 3; wcTriggers.push('Chuyển cung Phi Lộc'); }
+      if (pred.isPhiMaMilestone) { wealthCareerScore += 2; wcTriggers.push('Chuyển cung Phi Mã'); }
+      if (['Tài Bạch', 'Quan Lộc', 'Mệnh'].includes(pred.tieuVanCungPhu)) { wealthCareerScore += 2; wcTriggers.push(`Tiểu Vận nhập ${pred.tieuVanCungPhu}`); }
+      if (['Khai', 'Hưu', 'Sinh'].includes(pred.batMonAtThaiAtCung)) { wealthCareerScore += 2; wcTriggers.push(`Cửa ${pred.batMonAtThaiAtCung}`); }
+      if ([1, 11, 14, 34, 35, 42, 46, 50, 55, 63].includes(pred.queLuuNien.number)) { wealthCareerScore += 2; wcTriggers.push(`Quẻ ${pred.queLuuNien.name}`); }
+      if (wealthCareerScore >= 6) {
         candidates.push({
           year: yr,
           age,
           yearGanZhi: pred.yearGanZhi,
           type: 'Đỉnh Cao Tài Lộc & Công Danh',
-          subtype: bestPos.domain === 'Tài lộc & Đầu tư' ? 'Bùng nổ tài chính / Đầu tư' : 'Thăng tiến công danh / Quyền hạn',
-          headline: bestPos.primaryScenario,
-          triggers: bestPos.evidence,
-          concreteOutcome: `${bestPos.primaryScenario} (${bestPos.discriminant})`,
-          score: Math.round(bestPos.probabilityPct / 10) + bestPos.layersHit,
-          layersHit: bestPos.layersHit,
-          totalLayers: bestPos.totalLayers,
-          probabilityPct: bestPos.probabilityPct,
-          confidence: bestPos.confidence,
-          keyMonths: pred.peakMonths.slice(0, 3),
+          headline: `Bứt phá mạnh về công danh, tiền bạc hoặc nắm giữ trọng trách lớn`,
+          triggers: wcTriggers,
+          concreteOutcome: `Hội tụ ${wcTriggers.join(', ')} kèm quẻ biến ${pred.luuNienMovingLine.changedHexagramName}: dễ thăng chức, mở rộng quy mô tài chính hoặc trúng thương vụ đổi đời.${pred.peakMonths.length > 0 ? ` Rơi rõ nhất vào tháng ${pred.peakMonths.slice(0, 3).join(', ')} ÂL.` : ''}`,
+          score: wealthCareerScore,
         });
       }
 
       // 2. Đại Hạn Sức Khỏe & Tai Ách
-      const hea = findDomain('Sức khỏe & Tai ách');
-      if (hea && hea.direction === 'Bất lợi' && hea.layersHit >= 3) {
+      let healthScore = 0;
+      const hTriggers: string[] = [];
+      if (pred.isDuongCuuMilestone) { healthScore += 3; hTriggers.push('Mốc Hạn Dương Cửu'); }
+      if (pred.isBachLucMilestone) { healthScore += 3; hTriggers.push('Mốc Hạn Bách Lục'); }
+      if (pred.tieuVanCungPhu === 'Tật Ách' || pred.daiHanCungPhu === 'Tật Ách') { healthScore += 2; hTriggers.push('Hạn nhập Tật Ách'); }
+      if (['Thương', 'Tử', 'Kinh'].includes(pred.batMonAtThaiAtCung)) { healthScore += 2; hTriggers.push(`Cửa ${pred.batMonAtThaiAtCung}`); }
+      if (pred.tuQuachCoDoNam) { healthScore += 2; hTriggers.push('Tứ Quách Cố Đổ'); }
+      if (pred.nguVanLucKhiNam.vanKhiRelation.includes('Thiên Hình')) { healthScore += 2; hTriggers.push('Ngũ Vận Thiên Hình'); }
+      if (healthScore >= 6) {
         candidates.push({
           year: yr,
           age,
           yearGanZhi: pred.yearGanZhi,
           type: 'Đại Hạn Sức Khỏe & Tai Ách',
-          subtype: hea.layersHit >= 4 ? 'Hạn sức khỏe nặng cần tầm soát sát' : 'Cảnh giác sức khỏe / Tai ách',
-          headline: hea.primaryScenario,
-          triggers: hea.evidence,
-          concreteOutcome: `${hea.primaryScenario} (${hea.discriminant})`,
-          score: Math.round(hea.probabilityPct / 10) + hea.layersHit,
-          layersHit: hea.layersHit,
-          totalLayers: hea.totalLayers,
-          probabilityPct: hea.probabilityPct,
-          confidence: hea.confidence,
-          keyMonths: pred.cautionMonths.slice(0, 3),
+          headline: `Năm hạn trọng yếu cần bảo vệ sức khỏe và tránh tai nạn bất ngờ`,
+          triggers: hTriggers,
+          concreteOutcome: `${pred.healthOrganRisk} Nên chủ động tầm soát từ đầu năm, thận trọng vào tháng ${pred.cautionMonths.slice(0, 3).join(', ') || 'giữa năm'} ÂL.`,
+          score: healthScore,
         });
       }
 
-      // 3. Bước Ngoặt Hôn Nhân & Gia Đạo (tách rõ Hỷ tín vs Căng thẳng!)
-      const lov = findDomain('Hôn nhân & Gia đạo');
-      if (lov && lov.layersHit >= 3) {
-        const isPos = lov.direction === 'Thuận lợi';
+      // 3. Bước Ngoặt Hôn Nhân & Gia Đạo
+      let loveScore = 0;
+      const lTriggers: string[] = [];
+      if (pred.tieuVanCungPhu === 'Thê Thiếp' || pred.tieuVanCungPhu === 'Phu Quân') { loveScore += 3; lTriggers.push(`Tiểu Vận nhập ${pred.tieuVanCungPhu}`); }
+      if (pred.nguAmToanChu === 'Vũ (Thủy)') { loveScore += 2; lTriggers.push('Ngũ Âm Vũ (Hôn nhân/Thê tài)'); }
+      if ([8, 11, 31, 32, 37, 53, 54, 61].includes(pred.queLuuNien.number) || [31, 37, 53, 61].includes(pred.luuNienMovingLine.changedHexagramNumber)) {
+        loveScore += 3;
+        lTriggers.push(`Quẻ nhân duyên ${pred.queLuuNien.name}/${pred.luuNienMovingLine.changedHexagramName}`);
+      }
+      if (['Phụ Mẫu', 'Tử Tức'].includes(pred.tieuVanCungPhu)) { loveScore += 2; lTriggers.push(`Tiểu Vận chạm ${pred.tieuVanCungPhu}`); }
+      if (loveScore >= 5) {
         candidates.push({
           year: yr,
           age,
           yearGanZhi: pred.yearGanZhi,
           type: 'Bước Ngoặt Hôn Nhân & Gia Đạo',
-          subtype: isPos
-            ? 'Hỷ tín kết hôn / Hòa hợp / Tin vui gia đạo'
-            : lov.direction === 'Bất lợi'
-              ? 'Căng thẳng / Rạn nứt / Lo âu người thân'
-              : 'Bước ngoặt tình cảm hai mặt',
-          headline: lov.primaryScenario,
-          triggers: lov.evidence,
-          concreteOutcome: `${lov.primaryScenario} (${lov.discriminant})`,
-          score: Math.round(lov.probabilityPct / 10) + lov.layersHit,
-          layersHit: lov.layersHit,
-          totalLayers: lov.totalLayers,
-          probabilityPct: lov.probabilityPct,
-          confidence: lov.confidence,
-          keyMonths: (isPos ? pred.peakMonths : pred.cautionMonths).slice(0, 3),
+          headline: `Sự kiện lớn về tình cảm, kết hôn, sinh con hoặc biến cố gia đình`,
+          triggers: lTriggers,
+          concreteOutcome: `Ứng rõ việc kết hôn, hòa hợp lứa đôi hoặc tin vui/biến động trong gia đạo (con cái, cha mẹ).`,
+          score: loveScore,
         });
       }
 
-      // 4. Dịch Chuyển & Điền Sản (tách rõ Mua/Xây thuận lợi vs Chuyển chỗ/Tranh chấp!)
-      const mov = findDomain('Điền trạch & Di chuyển');
-      if (mov && mov.layersHit >= 2 && mov.probabilityPct >= 46) {
-        const isPos = mov.direction === 'Thuận lợi';
+      // 4. Dịch Chuyển & Điền Sản
+      let moveScore = 0;
+      const mTriggers: string[] = [];
+      if (pred.tieuVanCungPhu === 'Điền Trạch' || pred.daiHanCungPhu === 'Điền Trạch') { moveScore += 3; mTriggers.push('Hạn nhập Điền Trạch'); }
+      if (pred.nguAmToanChu === 'Chủy (Hỏa)' || pred.nguAmToanChu === 'Giốc (Mộc)') { moveScore += 2; mTriggers.push(`Ngũ Âm ${pred.nguAmToanChu}`); }
+      if (pred.daiDuNamCung === ctx.menhCung || pred.tieuDuNamCung === ctx.menhCung) { moveScore += 2; mTriggers.push('Du tinh chạm Mệnh'); }
+      if ([46, 56, 59].includes(pred.queLuuNien.number)) { moveScore += 2; mTriggers.push(`Quẻ ${pred.queLuuNien.name}`); }
+      if (moveScore >= 5) {
         candidates.push({
           year: yr,
           age,
           yearGanZhi: pred.yearGanZhi,
           type: 'Dịch Chuyển & Điền Sản',
-          subtype: isPos
-            ? 'Mua nhà đất / Xây dựng / Ổn định nơi ở'
-            : 'Chuyển chỗ ở / Biến động hoặc giấy tờ đất',
-          headline: mov.primaryScenario,
-          triggers: mov.evidence,
-          concreteOutcome: `${mov.primaryScenario} (${mov.discriminant})`,
-          score: Math.round(mov.probabilityPct / 10) + mov.layersHit,
-          layersHit: mov.layersHit,
-          totalLayers: mov.totalLayers,
-          probabilityPct: mov.probabilityPct,
-          confidence: mov.confidence,
-          keyMonths: (isPos ? pred.peakMonths : pred.cautionMonths).slice(0, 3),
+          headline: `Mua bán nhà đất, xây dựng hoặc thay đổi nơi ở/môi trường làm việc`,
+          triggers: mTriggers,
+          concreteOutcome: `Dễ giao dịch bất động sản, sửa nhà, chuyển chỗ ở hoặc đi làm việc xa.`,
+          score: moveScore,
         });
       }
 
       // 5. Biến Động Tài Chính & Pháp Lý
-      const leg = findDomain('Pháp lý & Thị phi');
-      if (leg && leg.direction !== 'Thuận lợi' && leg.layersHit >= 3) {
+      let legalScore = 0;
+      const lgTriggers: string[] = [];
+      if (pred.vanXuongNamCung === pred.thuyKichNamCung) { legalScore += 3; lgTriggers.push('Nhị Mục Đấu'); }
+      if (pred.thuyKichNamCung === pred.thaiAtNamCung) { legalScore += 3; lgTriggers.push('Thủy Kích Yểm Thái Ất'); }
+      if (pred.nguAmToanChu === 'Thương (Kim)') { legalScore += 2; lgTriggers.push('Ngũ Âm Thương'); }
+      if ([6, 21, 38, 47].includes(pred.queLuuNien.number)) { legalScore += 2; lgTriggers.push(`Quẻ ${pred.queLuuNien.name}`); }
+      if (legalScore >= 5) {
         candidates.push({
           year: yr,
           age,
           yearGanZhi: pred.yearGanZhi,
           type: 'Biến Động Tài Chính & Pháp Lý',
-          subtype: leg.direction === 'Hai mặt' ? 'Va chạm nhưng Chủ có cửa thắng' : 'Rủi ro tranh chấp / Kiện tụng / Hao tài',
-          headline: leg.primaryScenario,
-          triggers: leg.evidence,
-          concreteOutcome: `${leg.primaryScenario} (${leg.discriminant})`,
-          score: Math.round(leg.probabilityPct / 10) + leg.layersHit,
-          layersHit: leg.layersHit,
-          totalLayers: leg.totalLayers,
-          probabilityPct: leg.probabilityPct,
-          confidence: leg.confidence,
-          keyMonths: pred.cautionMonths.slice(0, 3),
+          headline: `Cẩn trọng tranh chấp hợp đồng, kiện tụng hoặc biến động tiền bạc`,
+          triggers: lgTriggers,
+          concreteOutcome: `${pred.thuyKichYearOmen} Không nên hùn hạp mạo hiểm hay cho vay lớn trong năm này.`,
+          score: legalScore,
         });
       }
     }
 
+    // Lấy tối đa 2-3 mốc nổi bật nhất cho mỗi loại sự kiện, sắp xếp theo năm tăng dần
     const picked: ThaiAtLifetimeMilestone[] = [];
     const types: ThaiAtLifetimeMilestone['type'][] = [
       'Đỉnh Cao Tài Lộc & Công Danh',
@@ -2548,7 +1801,7 @@ export class ThaiAtEngine {
     for (const t of types) {
       const top = candidates
         .filter((c) => c.type === t)
-        .sort((a, b) => (b.probabilityPct || 0) - (a.probabilityPct || 0) || b.score - a.score || a.year - b.year)
+        .sort((a, b) => b.score - a.score || a.year - b.year)
         .slice(0, 3);
       picked.push(...top);
     }
@@ -2831,7 +2084,16 @@ export class ThaiAtEngine {
     );
     const nguVanLucKhi = this.calcNguVanLucKhi(yearPillar.can, yearPillar.chi, thaiAtCung);
 
-    // 13. Lộ trình Hội tụ Sự Kiện Từng Năm, Quẻ 12 Tháng năm xem (đã đối chiếu Cung Phụ & Tứ Trụ) + Mốc Trọng Đại Đời Người
+    // 13. Quẻ 12 Tháng năm xem & Lộ trình Hội tụ Sự Kiện Từng Năm + Mốc Trọng Đại Đời Người
+    const viewingYearTueKe = this.calcTueKe(viewingYear);
+    const { batMonMap: viewingBatMonMap } = this.anBatMon(viewingYearTueKe.tichTue);
+    const monthlyForecasts = this.calcMonthlyForecasts(
+      queLuuNien.number,
+      viewingYear,
+      viewingYearTueKe.kyDu,
+      viewingBatMonMap,
+    );
+
     const annualCtx = {
       birthLunarYear: lunarYear,
       birthYearCan: yearPillar.can,
@@ -2848,7 +2110,6 @@ export class ThaiAtEngine {
       palaces,
       menhCung,
       thanCung,
-      natalThaiAtCung: thaiAtCung,
       phiLocMaInfo,
       hanDuongCuu,
       hanBachLuc,
@@ -2862,26 +2123,6 @@ export class ThaiAtEngine {
         annualTimeline.push(this.analyzeAnnualYear(yr, annualCtx));
       }
     }
-    const viewingYearPred =
-      annualTimeline.find((y) => y.year === viewingYear) || this.analyzeAnnualYear(viewingYear, annualCtx);
-
-    const viewingYearTueKe = this.calcTueKe(viewingYear);
-    const { batMonMap: viewingBatMonMap } = this.anBatMon(viewingYearTueKe.tichTue);
-    const monthlyForecasts = this.calcMonthlyForecasts(
-      queLuuNien.number,
-      viewingYear,
-      viewingYearTueKe.kyDu,
-      viewingBatMonMap,
-      {
-        palaces,
-        birthYearCan: yearPillar.can,
-        birthYearChi: yearPillar.chi,
-        birthDayCan: dayPillar.can,
-        birthDayChi: dayPillar.chi,
-        thaiAtNamCung: viewingYearPred.thaiAtNamCung,
-        thuyKichNamCung: viewingYearPred.thuyKichNamCung,
-      },
-    );
     const lifetimeMilestones = this.calcLifetimeMilestones(annualCtx);
 
     return {
