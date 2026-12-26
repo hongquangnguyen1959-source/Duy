@@ -44,6 +44,24 @@ const MOUNTAINS_24 = [
   { name: "Nhâm", num: 8, tri: "101", color: "red" },
 ];
 
+const getPhucDucRotationForMountain = (mountainName: string): number => {
+  // Dựa theo màu quẻ dịch của sơn Tọa / sơn lưng nhà:
+  // Đỏ -> Dần (60°), Xám bạc -> Tỵ/Tị (150°), Xanh dương -> Thân (240°), Xanh lá -> Hợi (330°)
+  if (["Tốn", "Tỵ", "Tị", "Bính", "Ngọ", "Đinh", "Mùi"].includes(mountainName)) {
+    return 60; // Dần
+  }
+  if (["Khôn", "Thân", "Canh", "Dậu", "Tân", "Tuất"].includes(mountainName)) {
+    return 150; // Tỵ / Tị
+  }
+  if (["Càn", "Hợi", "Nhâm", "Tý", "Quý", "Sửu"].includes(mountainName)) {
+    return 240; // Thân
+  }
+  if (["Cấn", "Dần", "Giáp", "Mão", "Ất", "Thìn"].includes(mountainName)) {
+    return 330; // Hợi
+  }
+  return 0;
+};
+
 const DIRECTIONS = [
   { name: "Khảm", symbol: "☵", tri: "010" },
   { name: "Cấn", symbol: "☶", tri: "100" },
@@ -697,16 +715,21 @@ export function Compass24({
     }
     if (activeCompassIndex === 1) {
       // In Phuc Duc 2, clicking on a mountain always selects it as "Sitting" (Tọa)
+      // và xoay chữ Phúc theo màu quẻ dịch của sơn vừa bấm (như quy tắc Tọa)
       const name = MOUNTAINS_24[i].name;
+      const targetPhucRot = getPhucDucRotationForMountain(name);
       setSelectedSittingMountain(name);
       setActivePDLayer(1);
       setSelectedStarIndex(null);
+      setHasManuallyRotatedPhucDuc(true);
+      phucDucRotationRef.current = targetPhucRot;
+      setPhucDucRotation(targetPhucRot);
       if (onStateChange) {
         setTimeout(() => {
           onStateChange({
             activeCompassIndex,
             rotation,
-            phucDucRotation,
+            phucDucRotation: targetPhucRot,
             phucDucRotation2,
             activePDLayer: 1,
             selectedSittingMountain: name,
@@ -922,24 +945,6 @@ export function Compass24({
   const [activeGridMode, setActiveGridMode] = useState<"2col" | "4col">("2col");
   
   const compassRef = useRef<HTMLDivElement>(null);
-
-  const getPhucDucRotationForMountain = (mountainName: string): number => {
-    // Dựa theo màu quẻ dịch của sơn lưng nhà (đối diện dấu tam giác đỏ):
-    // Đỏ -> Dần (60°), Xám bạc -> Tỵ/Tị (150°), Xanh dương -> Thân (240°), Xanh lá -> Hợi (330°)
-    if (["Tốn", "Tỵ", "Tị", "Bính", "Ngọ", "Đinh", "Mùi"].includes(mountainName)) {
-      return 60; // Dần
-    }
-    if (["Khôn", "Thân", "Canh", "Dậu", "Tân", "Tuất"].includes(mountainName)) {
-      return 150; // Tỵ / Tị
-    }
-    if (["Càn", "Hợi", "Nhâm", "Tý", "Quý", "Sửu"].includes(mountainName)) {
-      return 240; // Thân
-    }
-    if (["Cấn", "Dần", "Giáp", "Mão", "Ất", "Thìn"].includes(mountainName)) {
-      return 330; // Hợi
-    }
-    return 0;
-  };
 
   useEffect(() => {
     if (activeCompassIndex === 1 && !selectedSittingMountain) {
@@ -2260,7 +2265,7 @@ export function Compass24({
                 {/* Star Content - generous grab hitbox so touching any Phuc Duc star always rotates the Phuc Duc ring */}
                 <div 
                   data-phuc-duc-ring="true"
-                  className="absolute left-1/2 -translate-x-1/2 top-0 flex flex-col items-center justify-start h-[24%] w-[44px] cursor-grab active:cursor-grabbing touch-none"
+                  className={`absolute left-1/2 -translate-x-1/2 top-0 flex flex-col items-center justify-start ${hideOuterRing ? "h-[14%]" : "h-[12%]"} w-[44px] cursor-grab active:cursor-grabbing touch-none`}
                   style={{ paddingTop: '3px' }}
                   onClick={(e) => handleStarClick(e, i)}
                 >
