@@ -502,6 +502,7 @@ export function Compass24({
 
   const [selectedStarIndexState, setSelectedStarIndex] = useState<number | null>(null);
   const selectedStarIndex = forcedSelectedStarIndex !== undefined ? forcedSelectedStarIndex : selectedStarIndexState;
+  const [clickedMountainIdx, setClickedMountainIdx] = useState<number | null>(null);
 
   const [incorrectNumbers, setIncorrectNumbers] = useState<string[]>(() => {
     try {
@@ -712,6 +713,9 @@ export function Compass24({
       setEditingMountainIdx(i);
       triggerVibration(30);
       return;
+    }
+    if (!isPTNha) {
+      setClickedMountainIdx(i);
     }
     if (activeCompassIndex === 1) {
       // In Phuc Duc 2, clicking on a mountain always selects it as "Sitting" (Tọa)
@@ -2296,11 +2300,15 @@ export function Compass24({
             const isSelected = selectedStarIndex !== null
               ? getAlignedMountainIndexForStar(selectedStarIndex) === i
               : isPointer;
+            const isClickedPurple = !isPTNha && activeCompassIndex !== 2 && clickedMountainIdx === i;
 
             let textColor = mountain.color === 'red' ? (isPd ? 'text-red-700' : 'text-red-600') : (isPd ? 'text-slate-800' : 'text-slate-800');
             let bgColor = mountain.color === 'red' ? 'bg-red-600' : 'bg-slate-800';
             
-            if (isManualSitting) {
+            if (isClickedPurple) {
+              textColor = 'text-purple-700';
+              bgColor = 'bg-purple-600';
+            } else if (isManualSitting) {
               textColor = "text-amber-900";
             } else if (['Càn', 'Hợi', 'Nhâm', 'Tý', 'Quý', 'Sửu'].includes(mountain.name)) {
               textColor = isPd ? 'text-blue-800' : 'text-blue-600';
@@ -2360,7 +2368,7 @@ export function Compass24({
                       ? "pointer-events-auto cursor-pointer hover:bg-red-50/80 hover:text-red-700 active:scale-95 border border-dashed border-red-300/60" 
                       : ""
                   } ${
-                    isManualSitting ? "bg-amber-100 ring-2 ring-[#5d3a1a] rounded-sm font-black z-50 text-amber-950 shadow-sm" :
+                    isManualSitting ? `bg-amber-100 ring-2 ring-[#5d3a1a] rounded-sm font-black z-50 ${isClickedPurple ? '' : 'text-amber-950'} shadow-sm` :
                     isSelected ? "bg-amber-100/90 border border-amber-500/80 rounded-sm shadow-xs font-black z-40" : ""
                   }`}>
                     {mountain.name}
@@ -2504,6 +2512,7 @@ export function Compass24({
                 changePhucDucRotation2(0);
                 setHasManuallyRotatedPhucDuc(false);
                 setHasManuallyRotatedPhucDuc2(false);
+                setClickedMountainIdx(null);
                 setGridNumberLeftData(Array(3).fill(null).map(() => Array(3).fill("")));
                 setGridExtraData(Array(3).fill(null).map(() => Array(3).fill(null).map(() => Array(4).fill(""))));
               }}
