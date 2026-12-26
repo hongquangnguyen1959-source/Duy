@@ -924,17 +924,19 @@ export function Compass24({
   const compassRef = useRef<HTMLDivElement>(null);
 
   const getPhucDucRotationForMountain = (mountainName: string): number => {
-    if (["Nhâm", "Tý", "Quý", "Mùi", "Khôn", "Thân"].includes(mountainName)) {
-      return 150; // Tỵ
+    // Dựa theo màu quẻ dịch của sơn lưng nhà (đối diện dấu tam giác đỏ):
+    // Đỏ -> Dần (60°), Xám bạc -> Tỵ/Tị (150°), Xanh dương -> Thân (240°), Xanh lá -> Hợi (330°)
+    if (["Tốn", "Tỵ", "Tị", "Bính", "Ngọ", "Đinh", "Mùi"].includes(mountainName)) {
+      return 60; // Dần
     }
-    if (["Bính", "Ngọ", "Đinh", "Tuất", "Càn", "Hợi"].includes(mountainName)) {
-      return 330; // Hợi
+    if (["Khôn", "Thân", "Canh", "Dậu", "Tân", "Tuất"].includes(mountainName)) {
+      return 150; // Tỵ / Tị
     }
-    if (["Sửu", "Cấn", "Dần", "Giáp", "Mão", "Ất"].includes(mountainName)) {
+    if (["Càn", "Hợi", "Nhâm", "Tý", "Quý", "Sửu"].includes(mountainName)) {
       return 240; // Thân
     }
-    if (["Thìn", "Tốn", "Tỵ", "Tị", "Canh", "Dậu", "Tân"].includes(mountainName)) {
-      return 60; // Dần
+    if (["Cấn", "Dần", "Giáp", "Mão", "Ất", "Thìn"].includes(mountainName)) {
+      return 330; // Hợi
     }
     return 0;
   };
@@ -950,10 +952,9 @@ export function Compass24({
 
   useEffect(() => {
     if (!isDraggingPhucDuc && !hasManuallyRotatedPhucDuc) {
-      // Phuc Duc stars always follow the Facing mountain (Hướng)
-      // Hướng is at the pointer (0 deg / rotation)
-      const mountain = getMountainNameAtPointer(rotation);
-      const targetOffset = getPhucDucRotationForMountain(mountain);
+      // Lưng nhà nằm phía đối diện dấu tam giác màu đỏ (mặt tiền / rotation)
+      const backMountain = getMountainNameAtPointer(rotation + 180);
+      const targetOffset = getPhucDucRotationForMountain(backMountain);
       if (targetOffset !== phucDucRotation) {
         changePhucDucRotation(targetOffset);
       }
@@ -962,11 +963,8 @@ export function Compass24({
 
   useEffect(() => {
     if (!isDraggingPhucDuc2 && !hasManuallyRotatedPhucDuc2 && activeCompassIndex === 1) {
-      const rotForLayer2 = rotation;
-      const degree = Math.round((-rotForLayer2 % 360 + 360) % 360);
-      const index = Math.floor(((degree + 7.5) % 360) / 15);
-      const currentMountain = MOUNTAINS_24[index]?.name || "";
-      const targetOffset = getPhucDucRotationForMountain(currentMountain);
+      const backMountain = getMountainNameAtPointer(rotation + 180);
+      const targetOffset = getPhucDucRotationForMountain(backMountain);
       if (targetOffset !== phucDucRotation2) {
         changePhucDucRotation2(targetOffset);
       }
@@ -1923,7 +1921,7 @@ export function Compass24({
                   }
                 }}
                 className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold transition-all cursor-pointer disabled:opacity-50"
-                title="Tự động căn lại Vòng Phúc Đức theo Hướng hiện tại"
+                title="Tự động căn lại Vòng Phúc Đức theo sơn lưng nhà (đối diện mũi tên đỏ)"
               >
                 Tự động
               </button>
