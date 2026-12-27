@@ -1371,7 +1371,7 @@ export function Compass24({
         lastPointerAngleRef.current = angle;
 
         totalDragAngleRef.current += Math.abs(delta);
-        if (totalDragAngleRef.current > 2.5) {
+        if (totalDragAngleRef.current > 4) {
           hasDraggedRef.current = true;
           changeSelectedStarIndexRef.current(null);
         }
@@ -2344,6 +2344,12 @@ export function Compass24({
                 <div 
                   className={`absolute left-1/2 -translate-x-1/2 top-0 flex flex-col items-center justify-start pt-[1px] md:pt-[2px] ${isPD2Mode ? 'h-[48%]' : 'h-full'} w-[36px] cursor-pointer rounded transition-all hover:bg-amber-50/20 pointer-events-auto`}
                   onClick={(e) => handleMountainClick(e, i)}
+                  onTouchEnd={(e) => {
+                    if (e.touches && e.touches.length > 0) return;
+                    if (!hasDraggedRef.current && activeCompassIndex !== 2) {
+                      handleMountainClick(e, i);
+                    }
+                  }}
                 >
                   {/* Incorrect Number Badge on Outer Ring */}
                   {activeCompassIndex === 2 && (

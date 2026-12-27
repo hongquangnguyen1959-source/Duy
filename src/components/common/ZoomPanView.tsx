@@ -162,6 +162,7 @@ export function TransformComponent({
   const wrapperRef = useRef<HTMLDivElement>(null);
 
   const isDraggingRef = useRef(false);
+  const hasCapturedRef = useRef(false);
   const dragStartRef = useRef({ x: 0, y: 0 });
   const posStartRef = useRef({ x: 0, y: 0 });
 
@@ -210,18 +211,24 @@ export function TransformComponent({
     if (e.button !== 0) return;
 
     isDraggingRef.current = true;
+    hasCapturedRef.current = false;
     dragStartRef.current = { x: e.clientX, y: e.clientY };
     posStartRef.current = { x: position.x, y: position.y };
-
-    if (wrapperRef.current) {
-      wrapperRef.current.setPointerCapture(e.pointerId);
-    }
   };
 
   const handlePointerMove = (e: React.PointerEvent) => {
     if (!isDraggingRef.current || panningDisabled || !setTransform) return;
     const dx = e.clientX - dragStartRef.current.x;
     const dy = e.clientY - dragStartRef.current.y;
+    if (!hasCapturedRef.current && Math.hypot(dx, dy) > 4) {
+      hasCapturedRef.current = true;
+      try {
+        wrapperRef.current?.setPointerCapture(e.pointerId);
+      } catch {
+        // ignore
+      }
+    }
+    if (!hasCapturedRef.current) return;
     setTransform(
       posStartRef.current.x + dx,
       posStartRef.current.y + dy,
@@ -232,6 +239,7 @@ export function TransformComponent({
   const handlePointerUp = (e: React.PointerEvent) => {
     if (isDraggingRef.current) {
       isDraggingRef.current = false;
+      hasCapturedRef.current = false;
       try {
         if (wrapperRef.current && wrapperRef.current.hasPointerCapture(e.pointerId)) {
           wrapperRef.current.releasePointerCapture(e.pointerId);
